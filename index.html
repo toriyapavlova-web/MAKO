@@ -1,53 +1,110 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MAKO — Sailor Jupiter AI OS</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    :root {
-      --jupiter-deep: #144530;
-      --jupiter-emerald: #1F6F4E;
-      --jupiter-soft: #EBF5EF;
-      --jupiter-pink: #E882A3;
-      --jupiter-bg: #F9FBF9;
-    }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: var(--jupiter-bg);
-      color: #16241D;
-    }
-    .chat-scroll::-webkit-scrollbar { width: 4px; }
-    .chat-scroll::-webkit-scrollbar-thumb { background: #B8D4C5; border-radius: 4px; }
-    .jupiter-header {
-      background: linear-gradient(135deg, #144530 0%, #1F6F4E 100%);
-      border-bottom: 3px solid #E882A3;
-    }
-    .jupiter-user-bubble {
-      background: linear-gradient(135deg, #1B5E42 0%, #144530 100%);
-      color: #FFFFFF;
-    }
-    .jupiter-bot-bubble {
-      background: #FFFFFF;
-      border: 1px solid #D7E6DD;
-      border-left: 3px solid #E882A3;
-      color: #16241D;
-    }
-    .jupiter-send-btn {
-      background: linear-gradient(135deg, #1F6F4E 0%, #144530 100%);
-      border: 1px solid rgba(212, 175, 55, 0.5);
-    }
-    .jupiter-send-btn:hover {
-      background: linear-gradient(135deg, #25805B 0%, #19553B 100%);
-    }
-    .jupiter-badge {
-      background: linear-gradient(135deg, #E882A3 0%, #D9668B 100%);
-      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 10px rgba(232, 130, 163, 0.45);
-    }
-  </style>
-</head>
+<!-- MAKO JARVIS: вставить целиком перед </body> -->
+<style>
+body{background:radial-gradient(circle at 50% 18%,#1b1464,#080b2e 65%)!important;color:#eafaff!important}
+.jupiter-header,footer{background:#0b0f3acc!important;border-color:#00f0ff!important}
+footer textarea,#brainModal select,#settingsModal input{background:#12185a!important;color:#fff!important;border-color:#3d5afe!important}
+.jupiter-bot-bubble{background:#121a5c!important;color:#eafaff!important;border-color:#00f0ff!important;box-shadow:0 0 14px #00f0ff40}
+.jupiter-user-bubble{background:linear-gradient(135deg,#ff2bd6,#7b2cff)!important}
+.jupiter-send-btn{background:linear-gradient(135deg,#00e5ff,#3dffa0)!important;color:#06122b!important;border:0!important;font-weight:700}
+#brainModal>div,#settingsModal>div{background:#0e1348!important;border-color:#ff2bd6!important}
+[class*="text-[#"]{color:#bfefff!important}
+[class*="bg-[#"]{background:#161d63!important;border-color:#3d5afe!important}
+#micBtn{display:none!important}
+#orbBox{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 0 4px;flex-shrink:0}
+#orb{--t:12s;position:relative;width:140px;height:140px;border-radius:50%;border:0;background:none;cursor:pointer}
+#orb:focus-visible{outline:2px solid #fff;outline-offset:6px}
+#orb i{position:absolute;inset:0;border-radius:50%;animation:spin var(--t) linear infinite;
+ background:conic-gradient(#00f0ff,transparent 30%,#ff2bd6 55%,transparent 75%,#3dffa0,transparent 95%);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}
+#orb i:nth-child(2){inset:15px;animation-direction:reverse;animation-duration:calc(var(--t)*.7)}
+#orb i:nth-child(3){inset:30px;animation-duration:calc(var(--t)*.5)}
+#orb b{position:absolute;inset:46px;border-radius:50%;background:radial-gradient(circle,#fff,#00f0ff 40%,#7b2cff);box-shadow:0 0 30px #00f0ff}
+#orb[data-s=listen]{--t:3s}#orb[data-s=think]{--t:.9s}#orb[data-s=speak]{--t:1.6s}
+#orb[data-s=listen] b{background:radial-gradient(circle,#fff,#3dffa0 45%,#007a5a);box-shadow:0 0 40px #3dffa0;animation:pulse 1.4s infinite}
+#orb[data-s=think] b{box-shadow:0 0 45px #7b2cff;animation:pulse .7s infinite}
+#orb[data-s=speak] b{background:radial-gradient(circle,#fff,#ff2bd6 45%,#7b2cff);box-shadow:0 0 55px #ff2bd6;animation:pulse .35s infinite alternate}
+#orbLabel{font-size:12px;color:#8fe9ff}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{transform:scale(1.18)}}
+</style>
+<script>
+(() => {
+  const box = document.createElement('div');
+  box.id = 'orbBox';
+  box.innerHTML = '<button id="orb" type="button" aria-label="Говорить с Мако"><i></i><i></i><i></i><b></b></button><div id="orbLabel" aria-live="polite"></div>';
+  chatContainer.before(box);
+  const orb = box.querySelector('#orb'), label = box.querySelector('#orbLabel');
+  const names = { idle:'Нажми на ядро и говори', listen:'Слушаю', think:'Думаю', speak:'Говорю. Нажми, чтобы остановить' };
+  const set = s => { orb.dataset.s = s; label.textContent = names[s]; };
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let talk = false, rec = null, run = 0;
+
+  function listen() {
+    if (!talk || !Rec) return set('idle');
+    let heard = '';
+    rec = new Rec();
+    rec.lang = 'ru-RU';
+    rec.onresult = e => heard = e.results[0][0].transcript;
+    rec.onerror = e => { if (e.error !== 'no-speech') talk = false; };
+    rec.onend = () => {
+      rec = null;
+      if (!talk) return set('idle');
+      if (!heard) return listen();
+      userInput.value = heard;
+      set('think');
+      chatForm.requestSubmit();
+    };
+    set('listen');
+    rec.start();
+  }
+
+  function speak(text) {
+    const id = ++run;
+    speechSynthesis.cancel();
+    if (rec) { rec.onend = null; rec.abort(); rec = null; }
+    const parts = text.replace(/```[\s\S]*?```/g, ' ').replace(/[*#_`>]/g, '').match(/[^.!?\n]+[.!?]*/g) || [];
+    const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith('ru'));
+    const voice = voices.find(v => v.name.includes('Milena')) || voices[0];
+    const next = () => {
+      if (id !== run) return;
+      const part = parts.shift();
+      if (part === undefined) return listen();
+      const u = new SpeechSynthesisUtterance(part);
+      u.lang = 'ru-RU'; u.rate = 1.08;
+      if (voice) u.voice = voice;
+      u.onend = u.onerror = next;
+      window.makoUtterance = u;
+      set('speak');
+      speechSynthesis.speak(u);
+    };
+    next();
+  }
+
+  orb.onclick = () => {
+    const state = orb.dataset.s;
+    run++;
+    speechSynthesis.cancel();
+    if (state === 'speak') { talk = true; return listen(); }
+    talk = !talk;
+    if (rec) rec.abort();
+    else if (talk) listen();
+    else set('idle');
+    if (!Rec) label.textContent = 'Нет распознавания речи. Открой в Chrome';
+  };
+
+  new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(n => {
+    const bot = n.querySelector && n.querySelector('.jupiter-bot-bubble');
+    if (bot) speak(bot.textContent);
+  }))).observe(chatContainer, { childList: true });
+
+  new MutationObserver(() => {
+    if (statusText.textContent === 'Мако думает...') set('think');
+  }).observe(statusText, { childList: true });
+
+  set('idle');
+})();
+</script>
+
 <body class="h-[100dvh] flex flex-col overflow-hidden">
 
   <!-- Header -->
