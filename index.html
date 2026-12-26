@@ -8,13 +8,11 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --jupiter-deep: #144530;      /* Глубокий изумруд (юбка и воротник) */
-      --jupiter-emerald: #1F6F4E;   /* Изумрудный акцент */
-      --jupiter-soft: #EBF5EF;      /* Мягкий мятно-зелёный фон */
-      --jupiter-pink: #E882A3;      /* Нежно-розовый бант Сейлор Юпитер */
-      --jupiter-pink-soft: #FDF2F6; /* Едва заметный розовый оттенок */
-      --jupiter-gold: #D4AF37;      /* Золотая молния / диадема */
-      --jupiter-bg: #F9FBF9;        /* Чистая светлая база */
+      --jupiter-deep: #144530;
+      --jupiter-emerald: #1F6F4E;
+      --jupiter-soft: #EBF5EF;
+      --jupiter-pink: #E882A3;
+      --jupiter-bg: #F9FBF9;
     }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -53,28 +51,28 @@
 <body class="h-[100dvh] flex flex-col overflow-hidden">
 
   <!-- Header -->
-  <header class="jupiter-header px-4 py-3 flex items-center justify-between shrink-0 text-white shadow-sm">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-full jupiter-badge flex items-center justify-center text-sm font-bold tracking-wider">
-        ⚡
-      </div>
-      <div>
+  <header class="jupiter-header px-3 py-3 flex items-center justify-between shrink-0 text-white shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-full jupiter-badge flex items-center justify-center text-sm font-bold shrink-0">⚡</div>
+      <div class="min-w-0">
         <h1 class="text-sm font-bold tracking-widest uppercase flex items-center gap-1.5">
-          MAKO
-          <span class="w-1.5 h-1.5 rounded-full bg-[#F5B7CC] inline-block"></span>
+          MAKO <span class="w-1.5 h-1.5 rounded-full bg-[#F5B7CC] inline-block"></span>
         </h1>
-        <p id="statusText" class="text-[11px] text-emerald-100">Готова к работе</p>
+        <p id="statusText" class="text-[11px] text-emerald-100 truncate">Загрузка...</p>
       </div>
     </div>
-    <div class="flex items-center gap-2">
-      <select id="domainSelect" class="text-xs border border-white/30 bg-white/15 text-white rounded-md px-2 py-1.5 focus:outline-none">
+    <div class="flex items-center gap-1.5">
+      <select id="domainSelect" class="text-xs border border-white/30 bg-white/15 text-white rounded-md px-1.5 py-1.5 focus:outline-none">
         <option value="general" class="text-zinc-900">Общий</option>
         <option value="toriya_nova" class="text-zinc-900">TORIYA NOVA</option>
         <option value="mini_apps" class="text-zinc-900">VK Mini Apps</option>
         <option value="aion" class="text-zinc-900">AION</option>
         <option value="school" class="text-zinc-900">Little Clan</option>
       </select>
-      <button id="newChatBtn" title="Новый чат" class="p-1.5 text-white/90 hover:bg-white/15 rounded-md text-xs border border-white/30 transition">
+      <button id="brainBtn" title="База знаний (Мозги)" class="px-2 py-1.5 text-white/95 hover:bg-white/20 rounded-md text-xs border border-white/30 transition flex items-center gap-1">
+        🧠 <span id="brainCount">0</span>
+      </button>
+      <button id="newChatBtn" title="Новый чат" class="px-2 py-1.5 text-white/90 hover:bg-white/15 rounded-md text-xs border border-white/30 transition">
         Новый
       </button>
       <button id="settingsBtn" title="Настройки" class="p-1.5 text-white/90 hover:bg-white/15 rounded-md border border-white/30 transition">
@@ -89,13 +87,11 @@
   <!-- Chat Area -->
   <main id="chatContainer" class="flex-1 overflow-y-auto chat-scroll p-4 space-y-4 max-w-3xl w-full mx-auto">
     <div class="text-center py-10 px-4">
-      <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#FDF2F6] border border-[#E882A3]/40 text-xl mb-3">
-        ⚡
-      </div>
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#FDF2F6] border border-[#E882A3]/40 text-xl mb-3">⚡</div>
       <p class="text-sm font-medium text-[#144530]">Мако на связи</p>
       <p class="text-xs text-[#516B5D] mt-1">
-        Напиши задачу, черновик поста или идею для VK Mini Apps.<br/>
-        Если это первый запуск — нажми на шестерёнку сверху и добавь ключи.
+        Нажми <b>🧠</b> сверху, чтобы загрузить свои <code>.md</code>-файлы в память Мако.<br/>
+        После этого она будет автоматически опираться на них в каждом ответе.
       </p>
     </div>
   </main>
@@ -109,15 +105,46 @@
         placeholder="Напиши Мако..."
         class="flex-1 resize-none border border-[#C3D9CD] bg-[#F9FBF9] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#E882A3] focus:bg-white transition max-h-36"
       ></textarea>
-      <button
-        type="submit"
-        id="sendBtn"
-        class="jupiter-send-btn text-white px-4 py-2.5 rounded-xl text-sm font-medium transition shrink-0 shadow-sm"
-      >
+      <button type="submit" id="sendBtn" class="jupiter-send-btn text-white px-4 py-2.5 rounded-xl text-sm font-medium transition shrink-0 shadow-sm">
         Отправить
       </button>
     </form>
   </footer>
+
+  <!-- Brain (Knowledge Base) Modal -->
+  <div id="brainModal" class="fixed inset-0 bg-[#144530]/40 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col p-5 shadow-xl border-t-4 border-[#E882A3]">
+      <div class="flex justify-between items-center border-b border-[#EBF5EF] pb-2.5 shrink-0">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-[#144530]">🧠 Мозги MAKO (База знаний)</h2>
+        <button id="closeBrain" class="text-zinc-400 hover:text-[#E882A3] text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="py-3 space-y-3 border-b border-[#EBF5EF] shrink-0 text-xs">
+        <p class="text-[#516B5D]">Выбери сразу несколько <b>.md</b> или <b>.txt</b> файлов с телефона или ноута — они сохранятся в твой Supabase и будут доступны Мако на всех устройствах.</p>
+        <div class="flex items-center gap-2">
+          <select id="uploadDomain" class="border border-[#C3D9CD] rounded-lg px-2 py-2 bg-[#F9FBF9]">
+            <option value="all">Для всех проектов</option>
+            <option value="toriya_nova">TORIYA NOVA</option>
+            <option value="mini_apps">VK Mini Apps</option>
+            <option value="aion">AION</option>
+            <option value="school">Little Clan</option>
+          </select>
+          <label class="flex items-center gap-1.5 text-[#144530]">
+            <input id="uploadAlwaysOn" type="checkbox" checked class="accent-[#1F6F4E]" />
+            Всегда в контексте
+          </label>
+        </div>
+        <label class="block w-full text-center jupiter-send-btn text-white py-2.5 rounded-xl font-medium cursor-pointer">
+          + Загрузить .md / .txt файлы
+          <input id="fileInput" type="file" accept=".md,.txt,.markdown" multiple class="hidden" />
+        </label>
+      </div>
+
+      <div id="brainList" class="flex-1 overflow-y-auto chat-scroll py-3 space-y-2 text-xs">
+        <p class="text-center text-zinc-400 py-4">Пока пусто. Загрузи свои файлы!</p>
+      </div>
+    </div>
+  </div>
 
   <!-- Settings Modal -->
   <div id="settingsModal" class="fixed inset-0 bg-[#144530]/40 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50">
@@ -133,7 +160,7 @@
         </div>
         <div>
           <label class="block text-[#144530] font-medium mb-1">Модель Gemini</label>
-          <input id="cfgModel" type="text" value="gemini-2.5-flash" class="w-full border border-[#C3D9CD] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#E882A3]" />
+          <input id="cfgModel" type="text" value="gemini-3.5-flash-lite" class="w-full border border-[#C3D9CD] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#E882A3]" />
         </div>
         <div>
           <label class="block text-[#144530] font-medium mb-1">Supabase URL</label>
@@ -143,7 +170,6 @@
           <label class="block text-[#144530] font-medium mb-1">Supabase Anon / Publishable Key</label>
           <input id="cfgSupaKey" type="password" placeholder="eyJ..." class="w-full border border-[#C3D9CD] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#E882A3]" />
         </div>
-        <p class="text-[11px] text-[#516B5D]">Ключи сохраняются только в браузере на этом устройстве (localStorage).</p>
       </div>
       <button id="saveSettings" class="w-full jupiter-send-btn text-white py-2.5 rounded-xl text-sm font-medium transition">
         Сохранить
@@ -152,7 +178,7 @@
   </div>
 
   <script>
-    const SYSTEM_PROMPT = `Ты — Мако (M.A.K.O.), личный ИИ-ассистент и операционный партнёр Тории (Тория Нова).
+    const BASE_SYSTEM_PROMPT = `Ты — Мако (M.A.K.O.), личный ИИ-ассистент и операционный партнёр Тории (Тория Нова).
 Твой характер: вдохновлён Сейлор Юпитер (Макото Кино) — практичная, сильная, заботливая, чёткая и собранная. Никакой воды, лести и канцеляризмов.
 
 Контекст проектов хозяйки:
@@ -161,14 +187,14 @@
 - AION: отдельный проект (не смешивай его контекст с другими).
 - Little Clan: преподавание и учебные материалы.
 
-Правила текста:
-- Отвечай по делу, структурно, живым русским языком.
-- Избегай штампов и длинных тире в постах (используй запятую, дефис или перестраивай фразу).
+Правила:
+- Опирайся на подключённые ниже файлы из Базы Знаний Мако (навыки, формулы, фильтры).
 - Когда просят пост или прогрев, сначала одной строкой укажи выбранную ступень Бена Ханта / формулу / площадку (VK, Telegram, MAX, IG), затем дай чистый готовый текст.`;
 
     let history = [];
     let currentConversationId = null;
     let supabaseClient = null;
+    let brainDocs = [];
 
     const chatContainer = document.getElementById('chatContainer');
     const chatForm = document.getElementById('chatForm');
@@ -176,25 +202,79 @@
     const statusText = document.getElementById('statusText');
     const domainSelect = document.getElementById('domainSelect');
     const settingsModal = document.getElementById('settingsModal');
+    const brainModal = document.getElementById('brainModal');
+    const brainList = document.getElementById('brainList');
+    const brainCount = document.getElementById('brainCount');
 
     function getConfig() {
       return {
         geminiKey: localStorage.getItem('mako_gemini_key') || '',
-        model: localStorage.getItem('mako_gemini_model') || 'gemini-2.5-flash',
+        model: localStorage.getItem('mako_gemini_model') || 'gemini-3.5-flash-lite',
         supaUrl: localStorage.getItem('mako_supa_url') || '',
         supaKey: localStorage.getItem('mako_supa_key') || ''
       };
     }
+
+    async function loadBrainDocs() {
+      if (!supabaseClient) return;
+      const { data, error } = await supabaseClient
+        .from('documents')
+        .select('id, title, domain, content, is_always_on')
+        .order('created_at', { ascending: false });
+      if (!error && data) {
+        brainDocs = data;
+        brainCount.textContent = brainDocs.length;
+        renderBrainList();
+      }
+    }
+
+    function renderBrainList() {
+      if (!brainDocs.length) {
+        brainList.innerHTML = '<p class="text-center text-zinc-400 py-4">Пока пусто. Загрузи свои .md-файлы!</p>';
+        return;
+      }
+      brainList.innerHTML = brainDocs.map(doc => `
+        <div class="flex items-center justify-between bg-[#F9FBF9] border border-[#D7E6DD] rounded-xl px-3 py-2 gap-2">
+          <div class="min-w-0">
+            <p class="font-medium text-[#144530] truncate">${doc.title}</p>
+            <p class="text-[10px] text-[#516B5D]">${doc.domain === 'all' ? 'Все проекты' : doc.domain} · ${(doc.content || '').length} симв.${doc.is_always_on ? ' · Всегда активен' : ''}</p>
+          </div>
+          <button onclick="deleteBrainDoc('${doc.id}')" class="text-zinc-400 hover:text-red-500 px-2 py-1 text-sm shrink-0">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    window.deleteBrainDoc = async function(id) {
+      if (!supabaseClient) return;
+      await supabaseClient.from('documents').delete().eq('id', id);
+      await loadBrainDocs();
+    };
 
     function initSupabase() {
       const cfg = getConfig();
       if (cfg.supaUrl && cfg.supaKey && window.supabase) {
         supabaseClient = window.supabase.createClient(cfg.supaUrl, cfg.supaKey);
         statusText.textContent = 'Supabase подключён';
+        loadBrainDocs();
       } else {
         supabaseClient = null;
-        statusText.textContent = 'Локальный режим (без Supabase)';
+        statusText.textContent = 'Добавь ключи в ⚙';
       }
+    }
+
+    function buildSystemPrompt() {
+      const currentDomain = domainSelect.value;
+      const activeDocs = brainDocs.filter(d =>
+        d.content && (d.is_always_on || d.domain === 'all' || d.domain === currentDomain)
+      );
+      let prompt = `${BASE_SYSTEM_PROMPT}\n\nТекущий проект: ${currentDomain}`;
+      if (activeDocs.length) {
+        prompt += `\n\n=== БАЗА ЗНАНИЙ MAKO (${activeDocs.length} файлов) ===\n`;
+        for (const doc of activeDocs) {
+          prompt += `\n--- ФАЙЛ: ${doc.title} ---\n${doc.content}\n`;
+        }
+      }
+      return prompt;
     }
 
     function addBubble(role, text) {
@@ -227,20 +307,15 @@
       if (!supabaseClient) return;
       const convId = await ensureConversation();
       if (!convId) return;
-      await supabaseClient.from('messages').insert({
-        conversation_id: convId,
-        role,
-        content
-      });
+      await supabaseClient.from('messages').insert({ conversation_id: convId, role, content });
     }
 
     async function sendToGemini(userText) {
       const cfg = getConfig();
       if (!cfg.geminiKey) {
-        addBubble('assistant', 'Сначала открой настройки (шестерёнка вверху) и вставь свой Gemini API Key.');
+        addBubble('assistant', 'Сначала открой настройки (⚙) и вставь свой Gemini API Key.');
         return;
       }
-
       statusText.textContent = 'Мако думает...';
       history.push({ role: 'user', parts: [{ text: userText }] });
 
@@ -250,14 +325,14 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            system_instruction: { parts: [{ text: `${SYSTEM_PROMPT}\n\nТекущий проект: ${domainSelect.value}` }] },
+            system_instruction: { parts: [{ text: buildSystemPrompt() }] },
             contents: history
           })
         });
         const data = await res.json();
         if (data.error) throw new Error(data.error.message || 'Ошибка Gemini API');
 
-        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Пустой ответ от модели.';
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Пустой ответ.';
         history.push({ role: 'model', parts: [{ text: reply }] });
         addBubble('assistant', reply);
         await saveMessage('assistant', reply);
@@ -267,6 +342,31 @@
         statusText.textContent = 'Ошибка соединения';
       }
     }
+
+    document.getElementById('fileInput').addEventListener('change', async (e) => {
+      if (!supabaseClient) {
+        alert('Сначала подключи Supabase в настройках (⚙).');
+        return;
+      }
+      const files = Array.from(e.target.files);
+      const domain = document.getElementById('uploadDomain').value;
+      const isAlwaysOn = document.getElementById('uploadAlwaysOn').checked;
+      statusText.textContent = 'Загружаю в базу...';
+
+      for (const file of files) {
+        const text = await file.text();
+        await supabaseClient.from('documents').insert({
+          title: file.name,
+          domain,
+          content: text,
+          is_always_on: isAlwaysOn,
+          mime_type: file.type || 'text/markdown'
+        });
+      }
+      e.target.value = '';
+      await loadBrainDocs();
+      statusText.textContent = 'Мозги обновлены!';
+    });
 
     chatForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -290,6 +390,16 @@
       chatContainer.innerHTML = '<div class="text-center py-10 text-[#516B5D] text-xs">Новый диалог открыт. Чем займёмся?</div>';
     });
 
+    document.getElementById('brainBtn').addEventListener('click', () => {
+      brainModal.classList.remove('hidden');
+      brainModal.classList.add('flex');
+      loadBrainDocs();
+    });
+    document.getElementById('closeBrain').addEventListener('click', () => {
+      brainModal.classList.add('hidden');
+      brainModal.classList.remove('flex');
+    });
+
     document.getElementById('settingsBtn').addEventListener('click', () => {
       const cfg = getConfig();
       document.getElementById('cfgGeminiKey').value = cfg.geminiKey;
@@ -299,15 +409,13 @@
       settingsModal.classList.remove('hidden');
       settingsModal.classList.add('flex');
     });
-
     document.getElementById('closeSettings').addEventListener('click', () => {
       settingsModal.classList.add('hidden');
       settingsModal.classList.remove('flex');
     });
-
     document.getElementById('saveSettings').addEventListener('click', () => {
       localStorage.setItem('mako_gemini_key', document.getElementById('cfgGeminiKey').value.trim());
-      localStorage.setItem('mako_gemini_model', document.getElementById('cfgModel').value.trim() || 'gemini-2.5-flash');
+      localStorage.setItem('mako_gemini_model', document.getElementById('cfgModel').value.trim() || 'gemini-3.5-flash-lite');
       localStorage.setItem('mako_supa_url', document.getElementById('cfgSupaUrl').value.trim());
       localStorage.setItem('mako_supa_key', document.getElementById('cfgSupaKey').value.trim());
       settingsModal.classList.add('hidden');
