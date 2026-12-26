@@ -7,6 +7,5 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  // Пропускаем запросы к API напрямую, без кэширования
   e.respondWith(fetch(e.request));
 });
