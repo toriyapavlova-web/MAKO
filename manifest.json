@@ -2,15 +2,15 @@
   "name": "MAKO — Sailor Jupiter AI OS",
   "short_name": "MAKO",
   "description": "Личный ИИ-ассистент Тории Нова",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#062619",
   "theme_color": "#062619",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/1798288804296.png",
+      "src": "./1798288804296.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
