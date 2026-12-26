@@ -2,12 +2,12 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>MAKO — Jarvis Edition</title>
   <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#0b0f3a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="MAKO" />
   <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/4712/4712109.png" />
   <script>
@@ -24,13 +24,6 @@
     }
   </script>
   <style>
-    :root {
-      --jupiter-deep: #144530;
-      --jupiter-emerald: #1F6F4E;
-      --jupiter-soft: #EBF5EF;
-      --jupiter-pink: #E882A3;
-      --jupiter-bg: #F9FBF9;
-    }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: radial-gradient(circle at 50% 18%, #1b1464, #080b2e 65%) !important;
@@ -42,7 +35,13 @@
       background: #0b0f3acc !important;
       border-color: #00f0ff !important;
     }
-    .jupiter-header { border-bottom: 2px solid #00f0ff; }
+    .jupiter-header {
+      border-bottom: 2px solid #00f0ff;
+      padding-top: max(10px, env(safe-area-inset-top)) !important;
+    }
+    footer {
+      padding-bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    }
     footer textarea, #brainModal select, #settingsModal input {
       background: #12185a !important;
       color: #fff !important;
@@ -75,8 +74,8 @@
     }
     [class*="text-[#"] { color: #bfefff !important; }
     [class*="bg-[#"] { background: #161d63 !important; border-color: #3d5afe !important; }
-    #orbBox { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 0 4px; flex-shrink: 0; }
-    #orb { --t: 12s; position: relative; width: 140px; height: 140px; border-radius: 50%; border: 0; background: none; cursor: pointer; }
+    #orbBox { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0 4px; flex-shrink: 0; }
+    #orb { --t: 12s; position: relative; width: 124px; height: 124px; border-radius: 50%; border: 0; background: none; cursor: pointer; }
     #orb:focus-visible { outline: 2px solid #fff; outline-offset: 6px; }
     #orb i {
       position: absolute; inset: 0; border-radius: 50%; animation: spin var(--t) linear infinite;
@@ -84,10 +83,10 @@
       -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
       mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
     }
-    #orb i:nth-child(2) { inset: 15px; animation-direction: reverse; animation-duration: calc(var(--t) * .7); }
-    #orb i:nth-child(3) { inset: 30px; animation-duration: calc(var(--t) * .5); }
+    #orb i:nth-child(2) { inset: 13px; animation-direction: reverse; animation-duration: calc(var(--t) * .7); }
+    #orb i:nth-child(3) { inset: 26px; animation-duration: calc(var(--t) * .5); }
     #orb b {
-      position: absolute; inset: 46px; border-radius: 50%;
+      position: absolute; inset: 40px; border-radius: 50%;
       background: radial-gradient(circle, #fff, #00f0ff 40%, #7b2cff);
       box-shadow: 0 0 30px #00f0ff;
     }
@@ -97,49 +96,55 @@
     #orb[data-s=listen] b { background: radial-gradient(circle, #fff, #3dffa0 45%, #007a5a); box-shadow: 0 0 40px #3dffa0; animation: pulse 1.4s infinite; }
     #orb[data-s=think] b { box-shadow: 0 0 45px #7b2cff; animation: pulse .7s infinite; }
     #orb[data-s=speak] b { background: radial-gradient(circle, #fff, #ff2bd6 45%, #7b2cff); box-shadow: 0 0 55px #ff2bd6; animation: pulse .35s infinite alternate; }
-    #orbLabel { font-size: 12px; color: #8fe9ff; }
+    #orbLabel { font-size: 11px; color: #8fe9ff; }
     @keyframes spin { to { transform: rotate(360deg); } }
     @keyframes pulse { 50% { transform: scale(1.18); } }
   </style>
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden">
 
-  <!-- Header -->
-  <header class="jupiter-header px-3 py-3 flex items-center justify-between shrink-0 text-white shadow-sm">
-    <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-full jupiter-badge flex items-center justify-center text-sm font-bold shrink-0">⚡</div>
-      <div class="min-w-0">
-        <h1 class="text-sm font-bold tracking-widest uppercase flex items-center gap-1.5">
-          MAKO <span class="w-1.5 h-1.5 rounded-full bg-[#00f0ff] inline-block"></span>
-        </h1>
-        <p id="statusText" class="text-[11px] text-[#8fe9ff] truncate">Загрузка...</p>
+  <!-- Header (адаптивный под узкий экран iPhone/Samsung) -->
+  <header class="jupiter-header px-2.5 pb-2.5 flex flex-col gap-2 shrink-0 text-white shadow-sm">
+    <div class="flex items-center justify-between gap-2 w-full">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-full jupiter-badge flex items-center justify-center text-xs font-bold shrink-0">⚡</div>
+        <div class="min-w-0">
+          <h1 class="text-xs font-bold tracking-widest uppercase flex items-center gap-1.5">
+            MAKO <span class="w-1.5 h-1.5 rounded-full bg-[#00f0ff] inline-block"></span>
+          </h1>
+          <p id="statusText" class="text-[10px] text-[#8fe9ff] truncate">Загрузка...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="brainBtn" title="База знаний" class="px-2 py-1.5 text-white/95 hover:bg-white/20 rounded-md text-xs border border-white/30 transition flex items-center gap-1">
+          🧠 <span id="brainCount">0</span>
+        </button>
+        <button id="newChatBtn" title="Новый чат" class="px-2 py-1.5 text-white/90 hover:bg-white/15 rounded-md text-xs border border-white/30 transition">
+          Новый
+        </button>
+        <button id="settingsBtn" title="Настройки" class="p-1.5 text-white/90 hover:bg-white/15 rounded-md border border-white/30 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+          </svg>
+        </button>
       </div>
     </div>
-    <div class="flex items-center gap-1.5">
-      <select id="domainSelect" class="text-xs border border-white/30 bg-white/15 text-white rounded-md px-1.5 py-1.5 focus:outline-none">
-        <option value="general" class="text-zinc-900">Общий</option>
-        <option value="toriya_nova" class="text-zinc-900">TORIYA NOVA</option>
-        <option value="mini_apps" class="text-zinc-900">VK Mini Apps</option>
-        <option value="aion" class="text-zinc-900">AION</option>
-        <option value="school" class="text-zinc-900">Little Clan</option>
+
+    <div class="w-full">
+      <select id="domainSelect" class="w-full text-xs border border-white/30 bg-white/10 text-white rounded-md px-2 py-1.5 focus:outline-none">
+        <option value="general" class="text-zinc-900">Проект: Общий</option>
+        <option value="toriya_nova" class="text-zinc-900">Проект: TORIYA NOVA</option>
+        <option value="mini_apps" class="text-zinc-900">Проект: VK Mini Apps</option>
+        <option value="aion" class="text-zinc-900">Проект: AION</option>
+        <option value="school" class="text-zinc-900">Проект: Little Clan</option>
       </select>
-      <button id="brainBtn" title="База знаний" class="px-2 py-1.5 text-white/95 hover:bg-white/20 rounded-md text-xs border border-white/30 transition flex items-center gap-1">
-        🧠 <span id="brainCount">0</span>
-      </button>
-      <button id="newChatBtn" title="Новый чат" class="px-2 py-1.5 text-white/90 hover:bg-white/15 rounded-md text-xs border border-white/30 transition">
-        Новый
-      </button>
-      <button id="settingsBtn" title="Настройки" class="p-1.5 text-white/90 hover:bg-white/15 rounded-md border border-white/30 transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-        </svg>
-      </button>
     </div>
   </header>
 
   <!-- Chat Area -->
-  <main id="chatContainer" class="flex-1 overflow-y-auto chat-scroll p-4 space-y-4 max-w-3xl w-full mx-auto">
+  <main id="chatContainer" class="flex-1 overflow-y-auto chat-scroll p-3 space-y-3 max-w-3xl w-full mx-auto">
     <div class="text-center py-6 px-4">
       <p class="text-sm font-medium text-[#8fe9ff]">Мако на связи</p>
       <p class="text-xs text-[#bfefff]/80 mt-1">
@@ -150,7 +155,7 @@
   </main>
 
   <!-- Input Area -->
-  <footer class="border-t p-3 shrink-0">
+  <footer class="border-t p-2.5 shrink-0">
     <form id="chatForm" class="max-w-3xl mx-auto flex items-end gap-2">
       <textarea
         id="userInput"
@@ -230,8 +235,8 @@
           <input id="cfgSupaKey" type="password" placeholder="eyJ..." class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-[#bfefff] font-medium mb-1">Google Drive API Key (необязательно, если совпадает с Gemini)</label>
-          <input id="cfgDriveKey" type="password" placeholder="AIza... (если нужен отдельный ключ)" class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
+          <label class="block text-[#bfefff] font-medium mb-1">Google Drive API Key (если отличается от Gemini)</label>
+          <input id="cfgDriveKey" type="password" placeholder="AIza..." class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
         </div>
       </div>
       <button id="saveSettings" class="w-full jupiter-send-btn py-2.5 rounded-xl text-sm transition">
@@ -253,7 +258,7 @@
 - Little Clan: преподавание и учебные материалы.
 
 Правила:
-- Опирайся на подключённые ниже файлы из Базы Знаний Мако (навыки, формулы, фильтры).
+- Опирайся на подключённые ниже файлы из Базы Знаний Мако (включая профиль хозяйки toriya-profile.md, навыки, формулы, фильтры).
 - Когда просят пост или прогрев, сначала одной строкой укажи выбранную ступень Бена Ханта / формулу / площадку (VK, Telegram, MAX, IG), затем дай чистый готовый текст.`;
 
     let history = [];
@@ -335,7 +340,6 @@
       await loadBrainDocs();
     };
 
-    // Прямая синхронизация с Google Диска через Drive API v3
     syncDriveBtn.addEventListener('click', async () => {
       const cfg = getConfig();
       if (!supabaseClient) {
@@ -432,7 +436,6 @@
       }
     });
 
-    // Резервная загрузка с устройства
     document.getElementById('fileInput').addEventListener('change', async (e) => {
       if (!supabaseClient) {
         syncStatus.textContent = 'Сначала подключи Supabase в настройках (⚙).';
