@@ -1,8 +1,9 @@
 {
-  "name": "MAKO — AI OS",
+  "name": "MAKO — Jarvis AI OS",
   "short_name": "MAKO",
   "description": "Личный ИИ-ассистент Тории Нова",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#080b2e",
   "theme_color": "#0b0f3a",
