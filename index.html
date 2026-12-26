@@ -1,110 +1,90 @@
-<!-- MAKO JARVIS: вставить целиком перед </body> -->
-<style>
-body{background:radial-gradient(circle at 50% 18%,#1b1464,#080b2e 65%)!important;color:#eafaff!important}
-.jupiter-header,footer{background:#0b0f3acc!important;border-color:#00f0ff!important}
-footer textarea,#brainModal select,#settingsModal input{background:#12185a!important;color:#fff!important;border-color:#3d5afe!important}
-.jupiter-bot-bubble{background:#121a5c!important;color:#eafaff!important;border-color:#00f0ff!important;box-shadow:0 0 14px #00f0ff40}
-.jupiter-user-bubble{background:linear-gradient(135deg,#ff2bd6,#7b2cff)!important}
-.jupiter-send-btn{background:linear-gradient(135deg,#00e5ff,#3dffa0)!important;color:#06122b!important;border:0!important;font-weight:700}
-#brainModal>div,#settingsModal>div{background:#0e1348!important;border-color:#ff2bd6!important}
-[class*="text-[#"]{color:#bfefff!important}
-[class*="bg-[#"]{background:#161d63!important;border-color:#3d5afe!important}
-#micBtn{display:none!important}
-#orbBox{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 0 4px;flex-shrink:0}
-#orb{--t:12s;position:relative;width:140px;height:140px;border-radius:50%;border:0;background:none;cursor:pointer}
-#orb:focus-visible{outline:2px solid #fff;outline-offset:6px}
-#orb i{position:absolute;inset:0;border-radius:50%;animation:spin var(--t) linear infinite;
- background:conic-gradient(#00f0ff,transparent 30%,#ff2bd6 55%,transparent 75%,#3dffa0,transparent 95%);
- -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}
-#orb i:nth-child(2){inset:15px;animation-direction:reverse;animation-duration:calc(var(--t)*.7)}
-#orb i:nth-child(3){inset:30px;animation-duration:calc(var(--t)*.5)}
-#orb b{position:absolute;inset:46px;border-radius:50%;background:radial-gradient(circle,#fff,#00f0ff 40%,#7b2cff);box-shadow:0 0 30px #00f0ff}
-#orb[data-s=listen]{--t:3s}#orb[data-s=think]{--t:.9s}#orb[data-s=speak]{--t:1.6s}
-#orb[data-s=listen] b{background:radial-gradient(circle,#fff,#3dffa0 45%,#007a5a);box-shadow:0 0 40px #3dffa0;animation:pulse 1.4s infinite}
-#orb[data-s=think] b{box-shadow:0 0 45px #7b2cff;animation:pulse .7s infinite}
-#orb[data-s=speak] b{background:radial-gradient(circle,#fff,#ff2bd6 45%,#7b2cff);box-shadow:0 0 55px #ff2bd6;animation:pulse .35s infinite alternate}
-#orbLabel{font-size:12px;color:#8fe9ff}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes pulse{50%{transform:scale(1.18)}}
-</style>
-<script>
-(() => {
-  const box = document.createElement('div');
-  box.id = 'orbBox';
-  box.innerHTML = '<button id="orb" type="button" aria-label="Говорить с Мако"><i></i><i></i><i></i><b></b></button><div id="orbLabel" aria-live="polite"></div>';
-  chatContainer.before(box);
-  const orb = box.querySelector('#orb'), label = box.querySelector('#orbLabel');
-  const names = { idle:'Нажми на ядро и говори', listen:'Слушаю', think:'Думаю', speak:'Говорю. Нажми, чтобы остановить' };
-  const set = s => { orb.dataset.s = s; label.textContent = names[s]; };
-  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let talk = false, rec = null, run = 0;
-
-  function listen() {
-    if (!talk || !Rec) return set('idle');
-    let heard = '';
-    rec = new Rec();
-    rec.lang = 'ru-RU';
-    rec.onresult = e => heard = e.results[0][0].transcript;
-    rec.onerror = e => { if (e.error !== 'no-speech') talk = false; };
-    rec.onend = () => {
-      rec = null;
-      if (!talk) return set('idle');
-      if (!heard) return listen();
-      userInput.value = heard;
-      set('think');
-      chatForm.requestSubmit();
-    };
-    set('listen');
-    rec.start();
-  }
-
-  function speak(text) {
-    const id = ++run;
-    speechSynthesis.cancel();
-    if (rec) { rec.onend = null; rec.abort(); rec = null; }
-    const parts = text.replace(/```[\s\S]*?```/g, ' ').replace(/[*#_`>]/g, '').match(/[^.!?\n]+[.!?]*/g) || [];
-    const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith('ru'));
-    const voice = voices.find(v => v.name.includes('Milena')) || voices[0];
-    const next = () => {
-      if (id !== run) return;
-      const part = parts.shift();
-      if (part === undefined) return listen();
-      const u = new SpeechSynthesisUtterance(part);
-      u.lang = 'ru-RU'; u.rate = 1.08;
-      if (voice) u.voice = voice;
-      u.onend = u.onerror = next;
-      window.makoUtterance = u;
-      set('speak');
-      speechSynthesis.speak(u);
-    };
-    next();
-  }
-
-  orb.onclick = () => {
-    const state = orb.dataset.s;
-    run++;
-    speechSynthesis.cancel();
-    if (state === 'speak') { talk = true; return listen(); }
-    talk = !talk;
-    if (rec) rec.abort();
-    else if (talk) listen();
-    else set('idle');
-    if (!Rec) label.textContent = 'Нет распознавания речи. Открой в Chrome';
-  };
-
-  new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(n => {
-    const bot = n.querySelector && n.querySelector('.jupiter-bot-bubble');
-    if (bot) speak(bot.textContent);
-  }))).observe(chatContainer, { childList: true });
-
-  new MutationObserver(() => {
-    if (statusText.textContent === 'Мако думает...') set('think');
-  }).observe(statusText, { childList: true });
-
-  set('idle');
-})();
-</script>
-
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MAKO — Jarvis Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --jupiter-deep: #144530;
+      --jupiter-emerald: #1F6F4E;
+      --jupiter-soft: #EBF5EF;
+      --jupiter-pink: #E882A3;
+      --jupiter-bg: #F9FBF9;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 50% 18%, #1b1464, #080b2e 65%) !important;
+      color: #eafaff !important;
+    }
+    .chat-scroll::-webkit-scrollbar { width: 4px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: #3d5afe; border-radius: 4px; }
+    .jupiter-header, footer {
+      background: #0b0f3acc !important;
+      border-color: #00f0ff !important;
+    }
+    .jupiter-header { border-bottom: 2px solid #00f0ff; }
+    footer textarea, #brainModal select, #settingsModal input {
+      background: #12185a !important;
+      color: #fff !important;
+      border-color: #3d5afe !important;
+    }
+    .jupiter-user-bubble {
+      background: linear-gradient(135deg, #ff2bd6, #7b2cff) !important;
+      color: #FFFFFF;
+    }
+    .jupiter-bot-bubble {
+      background: #121a5c !important;
+      color: #eafaff !important;
+      border: 1px solid #00f0ff !important;
+      border-left: 3px solid #00f0ff !important;
+      box-shadow: 0 0 14px #00f0ff40;
+    }
+    .jupiter-send-btn {
+      background: linear-gradient(135deg, #00e5ff, #3dffa0) !important;
+      color: #06122b !important;
+      border: 0 !important;
+      font-weight: 700;
+    }
+    .jupiter-badge {
+      background: linear-gradient(135deg, #ff2bd6 0%, #7b2cff 100%);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 12px rgba(0, 240, 255, 0.6);
+    }
+    #brainModal > div, #settingsModal > div {
+      background: #0e1348 !important;
+      border-color: #ff2bd6 !important;
+    }
+    [class*="text-[#"] { color: #bfefff !important; }
+    [class*="bg-[#"] { background: #161d63 !important; border-color: #3d5afe !important; }
+    #orbBox { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 0 4px; flex-shrink: 0; }
+    #orb { --t: 12s; position: relative; width: 140px; height: 140px; border-radius: 50%; border: 0; background: none; cursor: pointer; }
+    #orb:focus-visible { outline: 2px solid #fff; outline-offset: 6px; }
+    #orb i {
+      position: absolute; inset: 0; border-radius: 50%; animation: spin var(--t) linear infinite;
+      background: conic-gradient(#00f0ff, transparent 30%, #ff2bd6 55%, transparent 75%, #3dffa0, transparent 95%);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+    }
+    #orb i:nth-child(2) { inset: 15px; animation-direction: reverse; animation-duration: calc(var(--t) * .7); }
+    #orb i:nth-child(3) { inset: 30px; animation-duration: calc(var(--t) * .5); }
+    #orb b {
+      position: absolute; inset: 46px; border-radius: 50%;
+      background: radial-gradient(circle, #fff, #00f0ff 40%, #7b2cff);
+      box-shadow: 0 0 30px #00f0ff;
+    }
+    #orb[data-s=listen] { --t: 3s; }
+    #orb[data-s=think] { --t: .9s; }
+    #orb[data-s=speak] { --t: 1.6s; }
+    #orb[data-s=listen] b { background: radial-gradient(circle, #fff, #3dffa0 45%, #007a5a); box-shadow: 0 0 40px #3dffa0; animation: pulse 1.4s infinite; }
+    #orb[data-s=think] b { box-shadow: 0 0 45px #7b2cff; animation: pulse .7s infinite; }
+    #orb[data-s=speak] b { background: radial-gradient(circle, #fff, #ff2bd6 45%, #7b2cff); box-shadow: 0 0 55px #ff2bd6; animation: pulse .35s infinite alternate; }
+    #orbLabel { font-size: 12px; color: #8fe9ff; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse { 50% { transform: scale(1.18); } }
+  </style>
+</head>
 <body class="h-[100dvh] flex flex-col overflow-hidden">
 
   <!-- Header -->
@@ -113,9 +93,9 @@ footer textarea,#brainModal select,#settingsModal input{background:#12185a!impor
       <div class="w-9 h-9 rounded-full jupiter-badge flex items-center justify-center text-sm font-bold shrink-0">⚡</div>
       <div class="min-w-0">
         <h1 class="text-sm font-bold tracking-widest uppercase flex items-center gap-1.5">
-          MAKO <span class="w-1.5 h-1.5 rounded-full bg-[#F5B7CC] inline-block"></span>
+          MAKO <span class="w-1.5 h-1.5 rounded-full bg-[#00f0ff] inline-block"></span>
         </h1>
-        <p id="statusText" class="text-[11px] text-emerald-100 truncate">Загрузка...</p>
+        <p id="statusText" class="text-[11px] text-[#8fe9ff] truncate">Загрузка...</p>
       </div>
     </div>
     <div class="flex items-center gap-1.5">
@@ -126,7 +106,7 @@ footer textarea,#brainModal select,#settingsModal input{background:#12185a!impor
         <option value="aion" class="text-zinc-900">AION</option>
         <option value="school" class="text-zinc-900">Little Clan</option>
       </select>
-      <button id="brainBtn" title="База знаний (Google Диск)" class="px-2 py-1.5 text-white/95 hover:bg-white/20 rounded-md text-xs border border-white/30 transition flex items-center gap-1">
+      <button id="brainBtn" title="База знаний" class="px-2 py-1.5 text-white/95 hover:bg-white/20 rounded-md text-xs border border-white/30 transition flex items-center gap-1">
         🧠 <span id="brainCount">0</span>
       </button>
       <button id="newChatBtn" title="Новый чат" class="px-2 py-1.5 text-white/90 hover:bg-white/15 rounded-md text-xs border border-white/30 transition">
@@ -143,82 +123,101 @@ footer textarea,#brainModal select,#settingsModal input{background:#12185a!impor
 
   <!-- Chat Area -->
   <main id="chatContainer" class="flex-1 overflow-y-auto chat-scroll p-4 space-y-4 max-w-3xl w-full mx-auto">
-    <div class="text-center py-10 px-4">
-      <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#FDF2F6] border border-[#E882A3]/40 text-xl mb-3">⚡</div>
-      <p class="text-sm font-medium text-[#144530]">Мако на связи</p>
-      <p class="text-xs text-[#516B5D] mt-1">
-        Нажми <b>🧠</b> сверху → <b>«Синхронизировать с Google Диска»</b>,<br/>
-        чтобы подтянуть все файлы из папки <code>MAKO_BRAIN/</code>.
+    <div class="text-center py-6 px-4">
+      <p class="text-sm font-medium text-[#8fe9ff]">Мако на связи</p>
+      <p class="text-xs text-[#bfefff]/80 mt-1">
+        Нажми на ядро выше и говори, либо напиши текстом.<br/>
+        Мозги загружаются через <b>🧠</b> сверху.
       </p>
     </div>
   </main>
 
   <!-- Input Area -->
-  <footer class="border-t border-[#D7E6DD] bg-white p-3 shrink-0">
+  <footer class="border-t p-3 shrink-0">
     <form id="chatForm" class="max-w-3xl mx-auto flex items-end gap-2">
       <textarea
         id="userInput"
         rows="1"
         placeholder="Напиши Мако..."
-        class="flex-1 resize-none border border-[#C3D9CD] bg-[#F9FBF9] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#E882A3] focus:bg-white transition max-h-36"
+        class="flex-1 resize-none border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#00f0ff] transition max-h-36"
       ></textarea>
-      <button type="submit" id="sendBtn" class="jupiter-send-btn text-white px-4 py-2.5 rounded-xl text-sm font-medium transition shrink-0 shadow-sm">
+      <button type="submit" id="sendBtn" class="jupiter-send-btn px-4 py-2.5 rounded-xl text-sm transition shrink-0 shadow-sm">
         Отправить
       </button>
     </form>
   </footer>
 
   <!-- Brain (Knowledge Base) Modal -->
-  <div id="brainModal" class="fixed inset-0 bg-[#144530]/40 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col p-5 shadow-xl border-t-4 border-[#E882A3]">
-      <div class="flex justify-between items-center border-b border-[#EBF5EF] pb-2.5 shrink-0">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-[#144530]">🧠 Мозги MAKO (Google Диск)</h2>
-        <button id="closeBrain" class="text-zinc-400 hover:text-[#E882A3] text-xl leading-none">&times;</button>
+  <div id="brainModal" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50">
+    <div class="rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col p-5 shadow-xl border-t-4">
+      <div class="flex justify-between items-center border-b border-white/10 pb-2.5 shrink-0">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-[#00f0ff]">🧠 Мозги MAKO (База знаний)</h2>
+        <button id="closeBrain" class="text-white/60 hover:text-[#ff2bd6] text-xl leading-none">&times;</button>
       </div>
 
-      <div class="py-3 space-y-2.5 border-b border-[#EBF5EF] shrink-0 text-xs">
-        <button id="syncDriveBtn" class="w-full jupiter-send-btn text-white py-2.5 rounded-xl font-medium transition flex items-center justify-center gap-2">
-          🔄 Синхронизировать с Google Диска (MAKO_BRAIN)
+      <div class="py-3 space-y-2.5 border-b border-white/10 shrink-0 text-xs">
+        <div class="flex items-center gap-2">
+          <select id="uploadDomain" class="border rounded-lg px-2 py-2">
+            <option value="all">Для всех проектов</option>
+            <option value="toriya_nova">TORIYA NOVA</option>
+            <option value="mini_apps">VK Mini Apps</option>
+            <option value="aion">AION</option>
+            <option value="school">Little Clan</option>
+          </select>
+          <label class="flex items-center gap-1.5 text-[#bfefff]">
+            <input id="uploadAlwaysOn" type="checkbox" checked class="accent-[#00e5ff]" />
+            Всегда активен
+          </label>
+        </div>
+
+        <label class="block w-full text-center jupiter-send-btn py-2.5 rounded-xl cursor-pointer">
+          + Загрузить .md / .txt файлы с устройства
+          <input id="fileInput" type="file" accept=".md,.txt,.markdown" multiple class="hidden" />
+        </label>
+
+        <button id="syncDriveBtn" class="w-full bg-[#161d63] hover:bg-[#1f2985] text-[#bfefff] border border-[#3d5afe] py-2 rounded-xl font-medium transition">
+          🔄 Синхронизировать с Google Диска
         </button>
-        <p id="syncStatus" class="text-[11px] text-[#516B5D] text-center">Заберёт все .md, .txt и Google Документы из папки MAKO_BRAIN/</p>
+
+        <p id="syncStatus" class="text-[11px] text-[#8fe9ff] text-center"></p>
       </div>
 
       <div id="brainList" class="flex-1 overflow-y-auto chat-scroll py-3 space-y-2 text-xs">
-        <p class="text-center text-zinc-400 py-4">Пока пусто. Нажми «Синхронизировать с Google Диска»!</p>
+        <p class="text-center text-white/50 py-4">Пока пусто. Загрузи свои файлы!</p>
       </div>
     </div>
   </div>
 
   <!-- Settings Modal -->
-  <div id="settingsModal" class="fixed inset-0 bg-[#144530]/40 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl border-t-4 border-[#E882A3]">
-      <div class="flex justify-between items-center border-b border-[#EBF5EF] pb-2.5">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-[#144530]">Настройки MAKO</h2>
-        <button id="closeSettings" class="text-zinc-400 hover:text-[#E882A3] text-xl leading-none">&times;</button>
+  <div id="settingsModal" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50">
+    <div class="rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl border-t-4">
+      <div class="flex justify-between items-center border-b border-white/10 pb-2.5">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-[#00f0ff]">Настройки MAKO</h2>
+        <button id="closeSettings" class="text-white/60 hover:text-[#ff2bd6] text-xl leading-none">&times;</button>
       </div>
       <div class="space-y-3 text-xs">
         <div>
-          <label class="block text-[#144530] font-medium mb-1">Gemini API Key</label>
-          <input id="cfgGeminiKey" type="password" placeholder="AIza..." class="w-full border border-[#C3D9CD] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#E882A3]" />
+          <label class="block text-[#bfefff] font-medium mb-1">Gemini API Key</label>
+          <input id="cfgGeminiKey" type="password" placeholder="AIza..." class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-[#144530] font-medium mb-1">Модель Gemini</label>
-          <input id="cfgModel" type="text" value="gemini-3.5-flash-lite" class="w-full border border-[#C3D9CD] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#E882A3]" />
+          <label class="block text-[#bfefff] font-medium mb-1">Модель Gemini</label>
+          <input id="cfgModel" type="text" value="gemini-3.5-flash-lite" class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-[#144530] font-medium mb-1">Supabase URL</label>
-          <input id="cfgSupaUrl" type="text" placeholder="https://xxxx.supabase.co" class="w-full border border-[#C3D9CD] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#E882A3]" />
+          <label class="block text-[#bfefff] font-medium mb-1">Supabase URL</label>
+          <input id="cfgSupaUrl" type="text" placeholder="https://xxxx.supabase.co" class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-[#144530] font-medium mb-1">Supabase Anon / Publishable Key</label>
-          <input id="cfgSupaKey" type="password" placeholder="eyJ..." class="w-full border border-[#C3D9CD] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#E882A3]" />
+          <label class="block text-[#bfefff] font-medium mb-1">Supabase Anon / Publishable Key</label>
+          <input id="cfgSupaKey" type="password" placeholder="eyJ..." class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-[#144530] font-medium mb-1">Google Drive Script URL</label>
-          <input id="cfgDriveUrl" type="text" class="w-full border border-[#C3D9CD] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#E882A3]" />
+          <label class="block text-[#bfefff] font-medium mb-1">Google Drive Script URL</label>
+          <input id="cfgDriveUrl" type="text" class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
         </div>
       </div>
-      <button id="saveSettings" class="w-full jupiter-send-btn text-white py-2.5 rounded-xl text-sm font-medium transition">
+      <button id="saveSettings" class="w-full jupiter-send-btn py-2.5 rounded-xl text-sm transition">
         Сохранить
       </button>
     </div>
@@ -273,25 +272,27 @@ footer textarea,#brainModal select,#settingsModal input{background:#12185a!impor
         .from('documents')
         .select('id, title, domain, content, is_always_on')
         .order('created_at', { ascending: false });
-      if (!error && data) {
-        brainDocs = data;
-        brainCount.textContent = brainDocs.length;
-        renderBrainList();
+      if (error) {
+        syncStatus.textContent = 'Ошибка чтения базы: ' + error.message;
+        return;
       }
+      brainDocs = data || [];
+      brainCount.textContent = brainDocs.length;
+      renderBrainList();
     }
 
     function renderBrainList() {
       if (!brainDocs.length) {
-        brainList.innerHTML = '<p class="text-center text-zinc-400 py-4">Пока пусто. Нажми «Синхронизировать с Google Диска»!</p>';
+        brainList.innerHTML = '<p class="text-center text-white/50 py-4">Пока пусто. Загрузи свои файлы!</p>';
         return;
       }
       brainList.innerHTML = brainDocs.map(doc => `
-        <div class="flex items-center justify-between bg-[#F9FBF9] border border-[#D7E6DD] rounded-xl px-3 py-2 gap-2">
+        <div class="flex items-center justify-between bg-[#161d63] border border-[#3d5afe] rounded-xl px-3 py-2 gap-2">
           <div class="min-w-0">
-            <p class="font-medium text-[#144530] truncate">${doc.title}</p>
-            <p class="text-[10px] text-[#516B5D]">${doc.domain === 'all' ? 'Все проекты' : doc.domain} · ${(doc.content || '').length} симв.</p>
+            <p class="font-medium text-white truncate">${doc.title}</p>
+            <p class="text-[10px] text-[#8fe9ff]">${doc.domain === 'all' ? 'Все проекты' : doc.domain} · ${(doc.content || '').length} симв.</p>
           </div>
-          <button onclick="deleteBrainDoc('${doc.id}')" class="text-zinc-400 hover:text-red-500 px-2 py-1 text-sm shrink-0">&times;</button>
+          <button onclick="deleteBrainDoc('${doc.id}')" class="text-white/60 hover:text-[#ff2bd6] px-2 py-1 text-sm shrink-0">&times;</button>
         </div>
       `).join('');
     }
@@ -302,6 +303,39 @@ footer textarea,#brainModal select,#settingsModal input{background:#12185a!impor
       await loadBrainDocs();
     };
 
+    document.getElementById('fileInput').addEventListener('change', async (e) => {
+      if (!supabaseClient) {
+        syncStatus.textContent = 'Сначала подключи Supabase в настройках (⚙).';
+        return;
+      }
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      const domain = document.getElementById('uploadDomain').value;
+      const isAlwaysOn = document.getElementById('uploadAlwaysOn').checked;
+      syncStatus.textContent = 'Загружаю файлы в Supabase...';
+
+      let saved = 0;
+      let lastErr = '';
+      for (const file of files) {
+        const text = await file.text();
+        const { error } = await supabaseClient.from('documents').insert({
+          title: file.name,
+          domain,
+          content: text,
+          is_always_on: isAlwaysOn,
+          mime_type: file.type || 'text/markdown'
+        });
+        if (error) lastErr = error.message;
+        else saved++;
+      }
+      e.target.value = '';
+      await loadBrainDocs();
+      syncStatus.textContent = lastErr
+        ? `Загружено: ${saved}. Ошибка: ${lastErr}`
+        : `Готово! Загружено файлов: ${saved}`;
+      statusText.textContent = `Мозги: ${brainDocs.length} файлов`;
+    });
+
     syncDriveBtn.addEventListener('click', async () => {
       const cfg = getConfig();
       if (!supabaseClient) {
@@ -310,36 +344,32 @@ footer textarea,#brainModal select,#settingsModal input{background:#12185a!impor
       }
       syncDriveBtn.disabled = true;
       syncStatus.textContent = 'Читаю папку MAKO_BRAIN на Google Диске...';
-      statusText.textContent = 'Синхронизация с Диском...';
-
       try {
         const res = await fetch(cfg.driveUrl);
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'Не удалось прочитать Google Диск');
 
         let saved = 0;
+        let lastErr = '';
         for (const f of (data.files || [])) {
           if (!f.content || !f.content.trim()) continue;
-          const payload = {
+          const { error } = await supabaseClient.from('documents').upsert({
             title: f.title,
             domain: f.domain || 'all',
             drive_file_id: f.id,
             content: f.content,
             is_always_on: f.domain === 'all',
             modified_at: new Date().toISOString()
-          };
-          const { error } = await supabaseClient
-            .from('documents')
-            .upsert(payload, { onConflict: 'drive_file_id' });
-          if (!error) saved++;
+          }, { onConflict: 'drive_file_id' });
+          if (error) lastErr = error.message;
+          else saved++;
         }
-
         await loadBrainDocs();
-        syncStatus.textContent = `Готово! Синхронизировано файлов: ${saved}`;
-        statusText.textContent = `Мозги: ${brainDocs.length} файлов`;
+        syncStatus.textContent = lastErr
+          ? `Сохранено: ${saved}. Ошибка: ${lastErr}`
+          : `Синхронизировано с Диска: ${saved}`;
       } catch (err) {
-        syncStatus.textContent = 'Ошибка: ' + err.message;
-        statusText.textContent = 'Ошибка синхронизации';
+        syncStatus.textContent = 'Ошибка Диска: ' + err.message;
       } finally {
         syncDriveBtn.disabled = false;
       }
@@ -457,12 +487,13 @@ footer textarea,#brainModal select,#settingsModal input{background:#12185a!impor
     document.getElementById('newChatBtn').addEventListener('click', () => {
       history = [];
       currentConversationId = null;
-      chatContainer.innerHTML = '<div class="text-center py-10 text-[#516B5D] text-xs">Новый диалог открыт. Чем займёмся?</div>';
+      chatContainer.innerHTML = '<div class="text-center py-10 text-[#8fe9ff] text-xs">Новый диалог открыт. Чем займёмся?</div>';
     });
 
     document.getElementById('brainBtn').addEventListener('click', () => {
       brainModal.classList.remove('hidden');
       brainModal.classList.add('flex');
+      syncStatus.textContent = '';
       loadBrainDocs();
     });
     document.getElementById('closeBrain').addEventListener('click', () => {
@@ -496,6 +527,85 @@ footer textarea,#brainModal select,#settingsModal input{background:#12185a!impor
     });
 
     initSupabase();
+  </script>
+
+  <!-- MAKO JARVIS ORB (после основного DOM и скрипта) -->
+  <script>
+  (() => {
+    const box = document.createElement('div');
+    box.id = 'orbBox';
+    box.innerHTML = '<button id="orb" type="button" aria-label="Говорить с Мако"><i></i><i></i><i></i><b></b></button><div id="orbLabel" aria-live="polite"></div>';
+    chatContainer.before(box);
+    const orb = box.querySelector('#orb'), label = box.querySelector('#orbLabel');
+    const names = { idle: 'Нажми на ядро и говори', listen: 'Слушаю', think: 'Думаю', speak: 'Говорю. Нажми, чтобы остановить' };
+    const set = s => { orb.dataset.s = s; label.textContent = names[s]; };
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let talk = false, rec = null, run = 0;
+
+    function listen() {
+      if (!talk || !Rec) return set('idle');
+      let heard = '';
+      rec = new Rec();
+      rec.lang = 'ru-RU';
+      rec.onresult = e => heard = e.results[0][0].transcript;
+      rec.onerror = e => { if (e.error !== 'no-speech') talk = false; };
+      rec.onend = () => {
+        rec = null;
+        if (!talk) return set('idle');
+        if (!heard) return listen();
+        userInput.value = heard;
+        set('think');
+        chatForm.requestSubmit();
+      };
+      set('listen');
+      rec.start();
+    }
+
+    function speak(text) {
+      const id = ++run;
+      speechSynthesis.cancel();
+      if (rec) { rec.onend = null; rec.abort(); rec = null; }
+      const parts = text.replace(/```[\s\S]*?```/g, ' ').replace(/[*#_`>]/g, '').match(/[^.!?\n]+[.!?]*/g) || [];
+      const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith('ru'));
+      const voice = voices.find(v => v.name.includes('Milena')) || voices[0];
+      const next = () => {
+        if (id !== run) return;
+        const part = parts.shift();
+        if (part === undefined) return listen();
+        const u = new SpeechSynthesisUtterance(part);
+        u.lang = 'ru-RU'; u.rate = 1.08;
+        if (voice) u.voice = voice;
+        u.onend = u.onerror = next;
+        window.makoUtterance = u;
+        set('speak');
+        speechSynthesis.speak(u);
+      };
+      next();
+    }
+
+    orb.onclick = () => {
+      const state = orb.dataset.s;
+      run++;
+      speechSynthesis.cancel();
+      if (state === 'speak') { talk = true; return listen(); }
+      talk = !talk;
+      if (rec) rec.abort();
+      else if (talk) listen();
+      else set('idle');
+      if (!Rec) label.textContent = 'Нет распознавания речи. Открой в Chrome';
+    };
+
+    new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(n => {
+      const bot = n.querySelector && n.querySelector('.jupiter-bot-bubble');
+      if (bot) speak(bot.textContent);
+    }))).observe(chatContainer, { childList: true });
+
+    new MutationObserver(() => {
+      if (statusText.textContent === 'Мако думает...') set('think');
+    }).observe(statusText, { childList: true });
+
+    set('idle');
+  })();
   </script>
 </body>
 </html>
