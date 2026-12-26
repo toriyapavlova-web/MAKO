@@ -39,8 +39,9 @@
       border-bottom: 2px solid #00f0ff;
       padding-top: max(10px, env(safe-area-inset-top)) !important;
     }
+    /* Поднято на 56px, чтобы бейдж Powered by Netlify не перекрывал кнопку Отправить */
     footer {
-      padding-bottom: max(10px, env(safe-area-inset-bottom)) !important;
+      padding-bottom: max(56px, calc(env(safe-area-inset-bottom) + 46px)) !important;
     }
     footer textarea, #brainModal select, #settingsModal input {
       background: #12185a !important;
@@ -103,7 +104,7 @@
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden">
 
-  <!-- Header (адаптивный под узкий экран iPhone/Samsung) -->
+  <!-- Header -->
   <header class="jupiter-header px-2.5 pb-2.5 flex flex-col gap-2 shrink-0 text-white shadow-sm">
     <div class="flex items-center justify-between gap-2 w-full">
       <div class="flex items-center gap-2 min-w-0">
@@ -183,29 +184,34 @@
         </button>
 
         <div class="flex items-center gap-2 pt-1">
-          <select id="uploadDomain" class="border rounded-lg px-2 py-2">
+          <select id="uploadDomain" class="border rounded-lg px-2 py-2 flex-1">
             <option value="all">Для всех проектов</option>
             <option value="toriya_nova">TORIYA NOVA</option>
             <option value="mini_apps">VK Mini Apps</option>
             <option value="aion">AION</option>
             <option value="school">Little Clan</option>
           </select>
-          <label class="flex items-center gap-1.5 text-[#bfefff]">
+          <label class="flex items-center gap-1.5 text-[#bfefff] shrink-0">
             <input id="uploadAlwaysOn" type="checkbox" checked class="accent-[#00e5ff]" />
             Всегда активен
           </label>
         </div>
 
-        <label class="block w-full text-center bg-[#161d63] hover:bg-[#1f2985] text-[#bfefff] border border-[#3d5afe] py-2 rounded-xl cursor-pointer">
-          + Загрузить .md / .txt / .pdf с устройства
-          <input id="fileInput" type="file" accept=".md,.txt,.markdown,.pdf" multiple class="hidden" />
-        </label>
+        <div class="flex gap-2">
+          <label class="flex-1 text-center bg-[#161d63] hover:bg-[#1f2985] text-[#bfefff] border border-[#3d5afe] py-2 rounded-xl cursor-pointer">
+            + Загрузить .md / .txt / .pdf
+            <input id="fileInput" type="file" accept=".md,.txt,.markdown,.pdf" multiple class="hidden" />
+          </label>
+          <button id="dedupeBtn" type="button" class="px-3 bg-[#161d63] hover:bg-[#ff2bd6]/30 text-[#bfefff] border border-[#3d5afe] py-2 rounded-xl shrink-0" title="Удалить повторяющиеся файлы">
+            🧹 Дубли
+          </button>
+        </div>
 
-        <p id="syncStatus" class="text-[11px] text-[#8fe9ff] text-center"></p>
+        <p id="syncStatus" class="text-[11px] text-[#8fe9ff] text-center whitespace-pre-wrap"></p>
       </div>
 
       <div id="brainList" class="flex-1 overflow-y-auto chat-scroll py-3 space-y-2 text-xs">
-        <p class="text-center text-white/50 py-4">Пока пусто. Нажми «Синхронизировать с Google Диска»!</p>
+        <p class="text-center text-white/50 py-4">Пока пусто. Загрузи файлы или нажми синхронизацию!</p>
       </div>
     </div>
   </div>
@@ -235,8 +241,8 @@
           <input id="cfgSupaKey" type="password" placeholder="eyJ..." class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-[#bfefff] font-medium mb-1">Google Drive API Key (если отличается от Gemini)</label>
-          <input id="cfgDriveKey" type="password" placeholder="AIza..." class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
+          <label class="block text-[#bfefff] font-medium mb-1">Google Drive API Key (из Google Cloud Console)</label>
+          <input id="cfgDriveKey" type="password" placeholder="AIza... (отдельный ключ с включённым Drive API)" class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
         </div>
       </div>
       <button id="saveSettings" class="w-full jupiter-send-btn py-2.5 rounded-xl text-sm transition">
@@ -258,7 +264,7 @@
 - Little Clan: преподавание и учебные материалы.
 
 Правила:
-- Опирайся на подключённые ниже файлы из Базы Знаний Мако (включая профиль хозяйки toriya-profile.md, навыки, формулы, фильтры).
+- Опирайся на подключённые ниже файлы из Базы Знаний Мако (включая toriya-profile.md, tone-of-voice.md, карту смыслов и навыки).
 - Когда просят пост или прогрев, сначала одной строкой укажи выбранную ступень Бена Ханта / формулу / площадку (VK, Telegram, MAX, IG), затем дай чистый готовый текст.`;
 
     let history = [];
@@ -276,6 +282,7 @@
     const brainList = document.getElementById('brainList');
     const brainCount = document.getElementById('brainCount');
     const syncDriveBtn = document.getElementById('syncDriveBtn');
+    const dedupeBtn = document.getElementById('dedupeBtn');
     const syncStatus = document.getElementById('syncStatus');
 
     function getConfig() {
@@ -307,7 +314,7 @@
       if (!supabaseClient) return;
       const { data, error } = await supabaseClient
         .from('documents')
-        .select('id, title, domain, content, is_always_on')
+        .select('id, title, domain, content, is_always_on, created_at')
         .order('created_at', { ascending: false });
       if (error) {
         syncStatus.textContent = 'Ошибка чтения базы: ' + error.message;
@@ -320,7 +327,7 @@
 
     function renderBrainList() {
       if (!brainDocs.length) {
-        brainList.innerHTML = '<p class="text-center text-white/50 py-4">Пока пусто. Нажми «Синхронизировать с Google Диска»!</p>';
+        brainList.innerHTML = '<p class="text-center text-white/50 py-4">Пока пусто. Загрузи файлы или нажми синхронизацию!</p>';
         return;
       }
       brainList.innerHTML = brainDocs.map(doc => `
@@ -340,6 +347,31 @@
       await loadBrainDocs();
     };
 
+    // Удаление дубликатов по названию (оставляет самую свежую версию)
+    dedupeBtn.addEventListener('click', async () => {
+      if (!supabaseClient) return;
+      syncStatus.textContent = 'Ищу дубликаты...';
+      await loadBrainDocs();
+      const seen = new Set();
+      const toDelete = [];
+      for (const doc of brainDocs) {
+        const key = `${doc.title.trim().toLowerCase()}|${doc.domain}`;
+        if (seen.has(key)) toDelete.push(doc.id);
+        else seen.add(key);
+      }
+      if (!toDelete.length) {
+        syncStatus.textContent = 'Дубликатов нет!';
+        return;
+      }
+      for (const id of toDelete) {
+        await supabaseClient.from('documents').delete().eq('id', id);
+      }
+      await loadBrainDocs();
+      syncStatus.textContent = `Удалено дублей: ${toDelete.length}. Осталось: ${brainDocs.length}`;
+      statusText.textContent = `Мозги: ${brainDocs.length} файлов`;
+    });
+
+    // Синхронизация с Google Диска через Drive API v3
     syncDriveBtn.addEventListener('click', async () => {
       const cfg = getConfig();
       if (!supabaseClient) {
@@ -348,7 +380,7 @@
       }
       const apiKey = (cfg.driveKey && cfg.driveKey.trim()) ? cfg.driveKey.trim() : cfg.geminiKey;
       if (!apiKey) {
-        syncStatus.textContent = 'Добавь Gemini / Google Drive API Key в настройках (⚙).';
+        syncStatus.textContent = 'Добавь Google Drive API Key в настройках (⚙).';
         return;
       }
 
@@ -430,12 +462,17 @@
           : `Готово! Синхронизировано с Диска: ${saved} файлов`;
         statusText.textContent = `Мозги: ${brainDocs.length} файлов`;
       } catch (err) {
-        syncStatus.textContent = 'Ошибка Drive API: ' + err.message;
+        if (err.message && err.message.includes('API keys are not supported')) {
+          syncStatus.textContent = 'Этот ключ не пускает Google Drive API.\nВ Google Cloud Console создай отдельный API Key с включённым Google Drive API и вставь его в ⚙ → Google Drive API Key.\nПока можно загружать файлы кнопкой «+ Загрузить» ниже.';
+        } else {
+          syncStatus.textContent = 'Ошибка Drive API: ' + err.message;
+        }
       } finally {
         syncDriveBtn.disabled = false;
       }
     });
 
+    // Загрузка с устройства (с перезаписью по имени файла, чтобы не было дублей)
     document.getElementById('fileInput').addEventListener('change', async (e) => {
       if (!supabaseClient) {
         syncStatus.textContent = 'Сначала подключи Supabase в настройках (⚙).';
@@ -445,7 +482,7 @@
       if (!files.length) return;
       const domain = document.getElementById('uploadDomain').value;
       const isAlwaysOn = document.getElementById('uploadAlwaysOn').checked;
-      syncStatus.textContent = 'Читаю и загружаю файлы в Supabase...';
+      syncStatus.textContent = 'Читаю и сохраняю файлы в Supabase...';
 
       let saved = 0;
       let lastErr = '';
@@ -456,15 +493,26 @@
             lastErr = `В файле "${file.name}" нет текста (возможно, это скан).`;
             continue;
           }
-          const { error } = await supabaseClient.from('documents').insert({
-            title: file.name,
-            domain,
-            content: text,
-            is_always_on: isAlwaysOn,
-            mime_type: file.type || 'text/markdown'
-          });
-          if (error) lastErr = error.message;
-          else saved++;
+          const existing = brainDocs.find(d => d.title === file.name && d.domain === domain);
+          if (existing) {
+            const { error } = await supabaseClient.from('documents').update({
+              content: text,
+              is_always_on: isAlwaysOn,
+              modified_at: new Date().toISOString()
+            }).eq('id', existing.id);
+            if (error) lastErr = error.message;
+            else saved++;
+          } else {
+            const { error } = await supabaseClient.from('documents').insert({
+              title: file.name,
+              domain,
+              content: text,
+              is_always_on: isAlwaysOn,
+              mime_type: file.type || 'text/markdown'
+            });
+            if (error) lastErr = error.message;
+            else saved++;
+          }
         } catch (err) {
           lastErr = `${file.name}: ${err.message}`;
         }
@@ -472,8 +520,8 @@
       e.target.value = '';
       await loadBrainDocs();
       syncStatus.textContent = lastErr
-        ? `Загружено: ${saved}. Ошибка: ${lastErr}`
-        : `Готово! Загружено файлов: ${saved}`;
+        ? `Сохранено: ${saved}. Ошибка: ${lastErr}`
+        : `Готово! Загружено/обновлено файлов: ${saved}`;
       statusText.textContent = `Мозги: ${brainDocs.length} файлов`;
     });
 
