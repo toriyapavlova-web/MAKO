@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MAKO — Sailor Jupiter AI OS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --jupiter-deep: #144530;      /* Глубокий изумруд (юбка и воротник) */
+      --jupiter-emerald: #1F6F4E;   /* Изумрудный акцент */
+      --jupiter-soft: #EBF5EF;      /* Мягкий мятно-зелёный фон */
+      --jupiter-pink: #E882A3;      /* Нежно-розовый бант Сейлор Юпитер */
+      --jupiter-pink-soft: #FDF2F6; /* Едва заметный розовый оттенок */
+      --jupiter-gold: #D4AF37;      /* Золотая молния / диадема */
+      --jupiter-bg: #F9FBF9;        /* Чистая светлая база */
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--jupiter-bg);
+      color: #16241D;
+    }
+    .chat-scroll::-webkit-scrollbar { width: 4px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: #B8D4C5; border-radius: 4px; }
+    .jupiter-header {
+      background: linear-gradient(135deg, #144530 0%, #1F6F4E 100%);
+      border-bottom: 3px solid #E882A3;
+    }
+    .jupiter-user-bubble {
+      background: linear-gradient(135deg, #1B5E42 0%, #144530 100%);
+      color: #FFFFFF;
+    }
+    .jupiter-bot-bubble {
+      background: #FFFFFF;
+      border: 1px solid #D7E6DD;
+      border-left: 3px solid #E882A3;
+      color: #16241D;
+    }
+    .jupiter-send-btn {
+      background: linear-gradient(135deg, #1F6F4E 0%, #144530 100%);
+      border: 1px solid rgba(212, 175, 55, 0.5);
+    }
+    .jupiter-send-btn:hover {
+      background: linear-gradient(135deg, #25805B 0%, #19553B 100%);
+    }
+    .jupiter-badge {
+      background: linear-gradient(135deg, #E882A3 0%, #D9668B 100%);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 10px rgba(232, 130, 163, 0.45);
+    }
+  </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden">
+
+  <!-- Header -->
+  <header class="jupiter-header px-4 py-3 flex items-center justify-between shrink-0 text-white shadow-sm">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-full jupiter-badge flex items-center justify-center text-sm font-bold tracking-wider">
+        ⚡
+      </div>
+      <div>
+        <h1 class="text-sm font-bold tracking-widest uppercase flex items-center gap-1.5">
+          MAKO
+          <span class="w-1.5 h-1.5 rounded-full bg-[#F5B7CC] inline-block"></span>
+        </h1>
+        <p id="statusText" class="text-[11px] text-emerald-100">Готова к работе</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <select id="domainSelect" class="text-xs border border-white/30 bg-white/15 text-white rounded-md px-2 py-1.5 focus:outline-none">
+        <option value="general" class="text-zinc-900">Общий</option>
+        <option value="toriya_nova" class="text-zinc-900">TORIYA NOVA</option>
+        <option value="mini_apps" class="text-zinc-900">VK Mini Apps</option>
+        <option value="aion" class="text-zinc-900">AION</option>
+        <option value="school" class="text-zinc-900">Little Clan</option>
+      </select>
+      <button id="newChatBtn" title="Новый чат" class="p-1.5 text-white/90 hover:bg-white/15 rounded-md text-xs border border-white/30 transition">
+        Новый
+      </button>
+      <button id="settingsBtn" title="Настройки" class="p-1.5 text-white/90 hover:bg-white/15 rounded-md border border-white/30 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Chat Area -->
+  <main id="chatContainer" class="flex-1 overflow-y-auto chat-scroll p-4 space-y-4 max-w-3xl w-full mx-auto">
+    <div class="text-center py-10 px-4">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#FDF2F6] border border-[#E882A3]/40 text-xl mb-3">
+        ⚡
+      </div>
+      <p class="text-sm font-medium text-[#144530]">Мако на связи</p>
+      <p class="text-xs text-[#516B5D] mt-1">
+        Напиши задачу, черновик поста или идею для VK Mini Apps.<br/>
+        Если это первый запуск — нажми на шестерёнку сверху и добавь ключи.
+      </p>
+    </div>
+  </main>
+
+  <!-- Input Area -->
+  <footer class="border-t border-[#D7E6DD] bg-white p-3 shrink-0">
+    <form id="chatForm" class="max-w-3xl mx-auto flex items-end gap-2">
+      <textarea
+        id="userInput"
+        rows="1"
+        placeholder="Напиши Мако..."
+        class="flex-1 resize-none border border-[#C3D9CD] bg-[#F9FBF9] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#E882A3] focus:bg-white transition max-h-36"
+      ></textarea>
+      <button
+        type="submit"
+        id="sendBtn"
+        class="jupiter-send-btn text-white px-4 py-2.5 rounded-xl text-sm font-medium transition shrink-0 shadow-sm"
+      >
+        Отправить
+      </button>
+    </form>
+  </footer>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 bg-[#144530]/40 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl border-t-4 border-[#E882A3]">
+      <div class="flex justify-between items-center border-b border-[#EBF5EF] pb-2.5">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-[#144530]">Настройки MAKO</h2>
+        <button id="closeSettings" class="text-zinc-400 hover:text-[#E882A3] text-xl leading-none">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-[#144530] font-medium mb-1">Gemini API Key</label>
+          <input id="cfgGeminiKey" type="password" placeholder="AIza..." class="w-full border border-[#C3D9CD] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#E882A3]" />
+        </div>
+        <div>
+          <label class="block text-[#144530] font-medium mb-1">Модель Gemini</label>
+          <input id="cfgModel" type="text" value="gemini-2.5-flash" class="w-full border border-[#C3D9CD] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#E882A3]" />
+        </div>
+        <div>
+          <label class="block text-[#144530] font-medium mb-1">Supabase URL</label>
+          <input id="cfgSupaUrl" type="text" placeholder="https://xxxx.supabase.co" class="w-full border border-[#C3D9CD] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#E882A3]" />
+        </div>
+        <div>
+          <label class="block text-[#144530] font-medium mb-1">Supabase Anon / Publishable Key</label>
+          <input id="cfgSupaKey" type="password" placeholder="eyJ..." class="w-full border border-[#C3D9CD] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#E882A3]" />
+        </div>
+        <p class="text-[11px] text-[#516B5D]">Ключи сохраняются только в браузере на этом устройстве (localStorage).</p>
+      </div>
+      <button id="saveSettings" class="w-full jupiter-send-btn text-white py-2.5 rounded-xl text-sm font-medium transition">
+        Сохранить
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const SYSTEM_PROMPT = `Ты — Мако (M.A.K.O.), личный ИИ-ассистент и операционный партнёр Тории (Тория Нова).
+Твой характер: вдохновлён Сейлор Юпитер (Макото Кино) — практичная, сильная, заботливая, чёткая и собранная. Никакой воды, лести и канцеляризмов.
+
+Контекст проектов хозяйки:
+- TORIYA NOVA STUDIO: B2B-архитектура цифровых продуктов, автоматизация, воронки.
+- VK Mini Apps: запуск мини-приложений внутри сообществ ВКонтакте и создание мини-курса по ним.
+- AION: отдельный проект (не смешивай его контекст с другими).
+- Little Clan: преподавание и учебные материалы.
+
+Правила текста:
+- Отвечай по делу, структурно, живым русским языком.
+- Избегай штампов и длинных тире в постах (используй запятую, дефис или перестраивай фразу).
+- Когда просят пост или прогрев, сначала одной строкой укажи выбранную ступень Бена Ханта / формулу / площадку (VK, Telegram, MAX, IG), затем дай чистый готовый текст.`;
+
+    let history = [];
+    let currentConversationId = null;
+    let supabaseClient = null;
+
+    const chatContainer = document.getElementById('chatContainer');
+    const chatForm = document.getElementById('chatForm');
+    const userInput = document.getElementById('userInput');
+    const statusText = document.getElementById('statusText');
+    const domainSelect = document.getElementById('domainSelect');
+    const settingsModal = document.getElementById('settingsModal');
+
+    function getConfig() {
+      return {
+        geminiKey: localStorage.getItem('mako_gemini_key') || '',
+        model: localStorage.getItem('mako_gemini_model') || 'gemini-2.5-flash',
+        supaUrl: localStorage.getItem('mako_supa_url') || '',
+        supaKey: localStorage.getItem('mako_supa_key') || ''
+      };
+    }
+
+    function initSupabase() {
+      const cfg = getConfig();
+      if (cfg.supaUrl && cfg.supaKey && window.supabase) {
+        supabaseClient = window.supabase.createClient(cfg.supaUrl, cfg.supaKey);
+        statusText.textContent = 'Supabase подключён';
+      } else {
+        supabaseClient = null;
+        statusText.textContent = 'Локальный режим (без Supabase)';
+      }
+    }
+
+    function addBubble(role, text) {
+      if (chatContainer.querySelector('.text-center')) chatContainer.innerHTML = '';
+      const wrap = document.createElement('div');
+      wrap.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+      const bubble = document.createElement('div');
+      bubble.className = role === 'user'
+        ? 'jupiter-user-bubble rounded-2xl rounded-br-sm px-4 py-2.5 text-sm max-w-[85%] whitespace-pre-wrap shadow-sm'
+        : 'jupiter-bot-bubble rounded-2xl rounded-bl-sm px-4 py-2.5 text-sm max-w-[85%] whitespace-pre-wrap shadow-sm';
+      bubble.textContent = text;
+      wrap.appendChild(bubble);
+      chatContainer.appendChild(wrap);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    async function ensureConversation() {
+      if (!supabaseClient) return null;
+      if (currentConversationId) return currentConversationId;
+      const { data, error } = await supabaseClient
+        .from('conversations')
+        .insert({ title: 'Диалог ' + new Date().toLocaleString('ru-RU'), domain: domainSelect.value })
+        .select('id')
+        .single();
+      if (!error && data) currentConversationId = data.id;
+      return currentConversationId;
+    }
+
+    async function saveMessage(role, content) {
+      if (!supabaseClient) return;
+      const convId = await ensureConversation();
+      if (!convId) return;
+      await supabaseClient.from('messages').insert({
+        conversation_id: convId,
+        role,
+        content
+      });
+    }
+
+    async function sendToGemini(userText) {
+      const cfg = getConfig();
+      if (!cfg.geminiKey) {
+        addBubble('assistant', 'Сначала открой настройки (шестерёнка вверху) и вставь свой Gemini API Key.');
+        return;
+      }
+
+      statusText.textContent = 'Мако думает...';
+      history.push({ role: 'user', parts: [{ text: userText }] });
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.model}:generateContent?key=${cfg.geminiKey}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: `${SYSTEM_PROMPT}\n\nТекущий проект: ${domainSelect.value}` }] },
+            contents: history
+          })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message || 'Ошибка Gemini API');
+
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Пустой ответ от модели.';
+        history.push({ role: 'model', parts: [{ text: reply }] });
+        addBubble('assistant', reply);
+        await saveMessage('assistant', reply);
+        statusText.textContent = supabaseClient ? 'Сохранено в Supabase' : 'Готова к работе';
+      } catch (err) {
+        addBubble('assistant', 'Ошибка: ' + err.message);
+        statusText.textContent = 'Ошибка соединения';
+      }
+    }
+
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = userInput.value.trim();
+      if (!text) return;
+      userInput.value = '';
+      userInput.style.height = 'auto';
+      addBubble('user', text);
+      await saveMessage('user', text);
+      await sendToGemini(text);
+    });
+
+    userInput.addEventListener('input', () => {
+      userInput.style.height = 'auto';
+      userInput.style.height = Math.min(userInput.scrollHeight, 144) + 'px';
+    });
+
+    document.getElementById('newChatBtn').addEventListener('click', () => {
+      history = [];
+      currentConversationId = null;
+      chatContainer.innerHTML = '<div class="text-center py-10 text-[#516B5D] text-xs">Новый диалог открыт. Чем займёмся?</div>';
+    });
+
+    document.getElementById('settingsBtn').addEventListener('click', () => {
+      const cfg = getConfig();
+      document.getElementById('cfgGeminiKey').value = cfg.geminiKey;
+      document.getElementById('cfgModel').value = cfg.model;
+      document.getElementById('cfgSupaUrl').value = cfg.supaUrl;
+      document.getElementById('cfgSupaKey').value = cfg.supaKey;
+      settingsModal.classList.remove('hidden');
+      settingsModal.classList.add('flex');
+    });
+
+    document.getElementById('closeSettings').addEventListener('click', () => {
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+    });
+
+    document.getElementById('saveSettings').addEventListener('click', () => {
+      localStorage.setItem('mako_gemini_key', document.getElementById('cfgGeminiKey').value.trim());
+      localStorage.setItem('mako_gemini_model', document.getElementById('cfgModel').value.trim() || 'gemini-2.5-flash');
+      localStorage.setItem('mako_supa_url', document.getElementById('cfgSupaUrl').value.trim());
+      localStorage.setItem('mako_supa_key', document.getElementById('cfgSupaKey').value.trim());
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+      initSupabase();
+    });
+
+    initSupabase();
+  </script>
+</body>
+</html>
