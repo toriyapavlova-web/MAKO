@@ -1,16 +1,16 @@
 {
-  "name": "MAKO — Jarvis AI OS",
+  "name": "MAKO — Sailor Jupiter AI OS",
   "short_name": "MAKO",
   "description": "Личный ИИ-ассистент Тории Нова",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#080b2e",
-  "theme_color": "#0b0f3a",
+  "background_color": "#062619",
+  "theme_color": "#062619",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/4712/4712109.png",
+      "src": "icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
