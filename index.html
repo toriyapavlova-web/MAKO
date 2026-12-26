@@ -6,6 +6,12 @@
   <title>MAKO — Jarvis Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
   <style>
     :root {
       --jupiter-deep: #144530;
@@ -127,7 +133,7 @@
       <p class="text-sm font-medium text-[#8fe9ff]">Мако на связи</p>
       <p class="text-xs text-[#bfefff]/80 mt-1">
         Нажми на ядро выше и говори, либо напиши текстом.<br/>
-        Мозги загружаются через <b>🧠</b> сверху.
+        Мозги (.md, .txt, .pdf) загружаются через <b>🧠</b> сверху.
       </p>
     </div>
   </main>
@@ -171,8 +177,8 @@
         </div>
 
         <label class="block w-full text-center jupiter-send-btn py-2.5 rounded-xl cursor-pointer">
-          + Загрузить .md / .txt файлы с устройства
-          <input id="fileInput" type="file" accept=".md,.txt,.markdown" multiple class="hidden" />
+          + Загрузить .md / .txt / .pdf с устройства
+          <input id="fileInput" type="file" accept=".md,.txt,.markdown,.pdf" multiple class="hidden" />
         </label>
 
         <button id="syncDriveBtn" class="w-full bg-[#161d63] hover:bg-[#1f2985] text-[#bfefff] border border-[#3d5afe] py-2 rounded-xl font-medium transition">
@@ -266,6 +272,21 @@
       };
     }
 
+    async function extractTextFromFile(file) {
+      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      if (!isPdf) return await file.text();
+      if (!window.pdfjsLib) throw new Error('Библиотека PDF.js не загрузилась');
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      let fullText = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        fullText += content.items.map(item => item.str).join(' ') + '\n';
+      }
+      return fullText.trim();
+    }
+
     async function loadBrainDocs() {
       if (!supabaseClient) return;
       const { data, error } = await supabaseClient
@@ -312,21 +333,29 @@
       if (!files.length) return;
       const domain = document.getElementById('uploadDomain').value;
       const isAlwaysOn = document.getElementById('uploadAlwaysOn').checked;
-      syncStatus.textContent = 'Загружаю файлы в Supabase...';
+      syncStatus.textContent = 'Читаю и загружаю файлы в Supabase...';
 
       let saved = 0;
       let lastErr = '';
       for (const file of files) {
-        const text = await file.text();
-        const { error } = await supabaseClient.from('documents').insert({
-          title: file.name,
-          domain,
-          content: text,
-          is_always_on: isAlwaysOn,
-          mime_type: file.type || 'text/markdown'
-        });
-        if (error) lastErr = error.message;
-        else saved++;
+        try {
+          const text = await extractTextFromFile(file);
+          if (!text) {
+            lastErr = `В файле "${file.name}" нет текста (возможно, это скан).`;
+            continue;
+          }
+          const { error } = await supabaseClient.from('documents').insert({
+            title: file.name,
+            domain,
+            content: text,
+            is_always_on: isAlwaysOn,
+            mime_type: file.type || 'text/markdown'
+          });
+          if (error) lastErr = error.message;
+          else saved++;
+        } catch (err) {
+          lastErr = `${file.name}: ${err.message}`;
+        }
       }
       e.target.value = '';
       await loadBrainDocs();
