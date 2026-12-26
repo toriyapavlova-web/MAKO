@@ -69,7 +69,7 @@
         <option value="aion" class="text-zinc-900">AION</option>
         <option value="school" class="text-zinc-900">Little Clan</option>
       </select>
-      <button id="brainBtn" title="База знаний (Мозги)" class="px-2 py-1.5 text-white/95 hover:bg-white/20 rounded-md text-xs border border-white/30 transition flex items-center gap-1">
+      <button id="brainBtn" title="База знаний (Google Диск)" class="px-2 py-1.5 text-white/95 hover:bg-white/20 rounded-md text-xs border border-white/30 transition flex items-center gap-1">
         🧠 <span id="brainCount">0</span>
       </button>
       <button id="newChatBtn" title="Новый чат" class="px-2 py-1.5 text-white/90 hover:bg-white/15 rounded-md text-xs border border-white/30 transition">
@@ -90,8 +90,8 @@
       <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#FDF2F6] border border-[#E882A3]/40 text-xl mb-3">⚡</div>
       <p class="text-sm font-medium text-[#144530]">Мако на связи</p>
       <p class="text-xs text-[#516B5D] mt-1">
-        Нажми <b>🧠</b> сверху, чтобы загрузить свои <code>.md</code>-файлы в память Мако.<br/>
-        После этого она будет автоматически опираться на них в каждом ответе.
+        Нажми <b>🧠</b> сверху → <b>«Синхронизировать с Google Диска»</b>,<br/>
+        чтобы подтянуть все файлы из папки <code>MAKO_BRAIN/</code>.
       </p>
     </div>
   </main>
@@ -115,33 +115,19 @@
   <div id="brainModal" class="fixed inset-0 bg-[#144530]/40 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col p-5 shadow-xl border-t-4 border-[#E882A3]">
       <div class="flex justify-between items-center border-b border-[#EBF5EF] pb-2.5 shrink-0">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-[#144530]">🧠 Мозги MAKO (База знаний)</h2>
+        <h2 class="text-sm font-bold uppercase tracking-wider text-[#144530]">🧠 Мозги MAKO (Google Диск)</h2>
         <button id="closeBrain" class="text-zinc-400 hover:text-[#E882A3] text-xl leading-none">&times;</button>
       </div>
 
-      <div class="py-3 space-y-3 border-b border-[#EBF5EF] shrink-0 text-xs">
-        <p class="text-[#516B5D]">Выбери сразу несколько <b>.md</b> или <b>.txt</b> файлов с телефона или ноута — они сохранятся в твой Supabase и будут доступны Мако на всех устройствах.</p>
-        <div class="flex items-center gap-2">
-          <select id="uploadDomain" class="border border-[#C3D9CD] rounded-lg px-2 py-2 bg-[#F9FBF9]">
-            <option value="all">Для всех проектов</option>
-            <option value="toriya_nova">TORIYA NOVA</option>
-            <option value="mini_apps">VK Mini Apps</option>
-            <option value="aion">AION</option>
-            <option value="school">Little Clan</option>
-          </select>
-          <label class="flex items-center gap-1.5 text-[#144530]">
-            <input id="uploadAlwaysOn" type="checkbox" checked class="accent-[#1F6F4E]" />
-            Всегда в контексте
-          </label>
-        </div>
-        <label class="block w-full text-center jupiter-send-btn text-white py-2.5 rounded-xl font-medium cursor-pointer">
-          + Загрузить .md / .txt файлы
-          <input id="fileInput" type="file" accept=".md,.txt,.markdown" multiple class="hidden" />
-        </label>
+      <div class="py-3 space-y-2.5 border-b border-[#EBF5EF] shrink-0 text-xs">
+        <button id="syncDriveBtn" class="w-full jupiter-send-btn text-white py-2.5 rounded-xl font-medium transition flex items-center justify-center gap-2">
+          🔄 Синхронизировать с Google Диска (MAKO_BRAIN)
+        </button>
+        <p id="syncStatus" class="text-[11px] text-[#516B5D] text-center">Заберёт все .md, .txt и Google Документы из папки MAKO_BRAIN/</p>
       </div>
 
       <div id="brainList" class="flex-1 overflow-y-auto chat-scroll py-3 space-y-2 text-xs">
-        <p class="text-center text-zinc-400 py-4">Пока пусто. Загрузи свои файлы!</p>
+        <p class="text-center text-zinc-400 py-4">Пока пусто. Нажми «Синхронизировать с Google Диска»!</p>
       </div>
     </div>
   </div>
@@ -170,6 +156,10 @@
           <label class="block text-[#144530] font-medium mb-1">Supabase Anon / Publishable Key</label>
           <input id="cfgSupaKey" type="password" placeholder="eyJ..." class="w-full border border-[#C3D9CD] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#E882A3]" />
         </div>
+        <div>
+          <label class="block text-[#144530] font-medium mb-1">Google Drive Script URL</label>
+          <input id="cfgDriveUrl" type="text" class="w-full border border-[#C3D9CD] rounded-lg px-2.5 py-2 focus:outline-none focus:border-[#E882A3]" />
+        </div>
       </div>
       <button id="saveSettings" class="w-full jupiter-send-btn text-white py-2.5 rounded-xl text-sm font-medium transition">
         Сохранить
@@ -178,6 +168,8 @@
   </div>
 
   <script>
+    const DEFAULT_DRIVE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzaAWDjHVSNijJUGc3xZhDsfcnSV85lMbXwWEiXHN9PM4SbO9prrAHsgC_L23fculcvUA/exec';
+
     const BASE_SYSTEM_PROMPT = `Ты — Мако (M.A.K.O.), личный ИИ-ассистент и операционный партнёр Тории (Тория Нова).
 Твой характер: вдохновлён Сейлор Юпитер (Макото Кино) — практичная, сильная, заботливая, чёткая и собранная. Никакой воды, лести и канцеляризмов.
 
@@ -205,13 +197,16 @@
     const brainModal = document.getElementById('brainModal');
     const brainList = document.getElementById('brainList');
     const brainCount = document.getElementById('brainCount');
+    const syncDriveBtn = document.getElementById('syncDriveBtn');
+    const syncStatus = document.getElementById('syncStatus');
 
     function getConfig() {
       return {
         geminiKey: localStorage.getItem('mako_gemini_key') || '',
         model: localStorage.getItem('mako_gemini_model') || 'gemini-3.5-flash-lite',
         supaUrl: localStorage.getItem('mako_supa_url') || '',
-        supaKey: localStorage.getItem('mako_supa_key') || ''
+        supaKey: localStorage.getItem('mako_supa_key') || '',
+        driveUrl: localStorage.getItem('mako_drive_url') || DEFAULT_DRIVE_SCRIPT_URL
       };
     }
 
@@ -230,14 +225,14 @@
 
     function renderBrainList() {
       if (!brainDocs.length) {
-        brainList.innerHTML = '<p class="text-center text-zinc-400 py-4">Пока пусто. Загрузи свои .md-файлы!</p>';
+        brainList.innerHTML = '<p class="text-center text-zinc-400 py-4">Пока пусто. Нажми «Синхронизировать с Google Диска»!</p>';
         return;
       }
       brainList.innerHTML = brainDocs.map(doc => `
         <div class="flex items-center justify-between bg-[#F9FBF9] border border-[#D7E6DD] rounded-xl px-3 py-2 gap-2">
           <div class="min-w-0">
             <p class="font-medium text-[#144530] truncate">${doc.title}</p>
-            <p class="text-[10px] text-[#516B5D]">${doc.domain === 'all' ? 'Все проекты' : doc.domain} · ${(doc.content || '').length} симв.${doc.is_always_on ? ' · Всегда активен' : ''}</p>
+            <p class="text-[10px] text-[#516B5D]">${doc.domain === 'all' ? 'Все проекты' : doc.domain} · ${(doc.content || '').length} симв.</p>
           </div>
           <button onclick="deleteBrainDoc('${doc.id}')" class="text-zinc-400 hover:text-red-500 px-2 py-1 text-sm shrink-0">&times;</button>
         </div>
@@ -249,6 +244,49 @@
       await supabaseClient.from('documents').delete().eq('id', id);
       await loadBrainDocs();
     };
+
+    syncDriveBtn.addEventListener('click', async () => {
+      const cfg = getConfig();
+      if (!supabaseClient) {
+        syncStatus.textContent = 'Сначала подключи Supabase в настройках (⚙).';
+        return;
+      }
+      syncDriveBtn.disabled = true;
+      syncStatus.textContent = 'Читаю папку MAKO_BRAIN на Google Диске...';
+      statusText.textContent = 'Синхронизация с Диском...';
+
+      try {
+        const res = await fetch(cfg.driveUrl);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Не удалось прочитать Google Диск');
+
+        let saved = 0;
+        for (const f of (data.files || [])) {
+          if (!f.content || !f.content.trim()) continue;
+          const payload = {
+            title: f.title,
+            domain: f.domain || 'all',
+            drive_file_id: f.id,
+            content: f.content,
+            is_always_on: f.domain === 'all',
+            modified_at: new Date().toISOString()
+          };
+          const { error } = await supabaseClient
+            .from('documents')
+            .upsert(payload, { onConflict: 'drive_file_id' });
+          if (!error) saved++;
+        }
+
+        await loadBrainDocs();
+        syncStatus.textContent = `Готово! Синхронизировано файлов: ${saved}`;
+        statusText.textContent = `Мозги: ${brainDocs.length} файлов`;
+      } catch (err) {
+        syncStatus.textContent = 'Ошибка: ' + err.message;
+        statusText.textContent = 'Ошибка синхронизации';
+      } finally {
+        syncDriveBtn.disabled = false;
+      }
+    });
 
     function initSupabase() {
       const cfg = getConfig();
@@ -343,31 +381,6 @@
       }
     }
 
-    document.getElementById('fileInput').addEventListener('change', async (e) => {
-      if (!supabaseClient) {
-        alert('Сначала подключи Supabase в настройках (⚙).');
-        return;
-      }
-      const files = Array.from(e.target.files);
-      const domain = document.getElementById('uploadDomain').value;
-      const isAlwaysOn = document.getElementById('uploadAlwaysOn').checked;
-      statusText.textContent = 'Загружаю в базу...';
-
-      for (const file of files) {
-        const text = await file.text();
-        await supabaseClient.from('documents').insert({
-          title: file.name,
-          domain,
-          content: text,
-          is_always_on: isAlwaysOn,
-          mime_type: file.type || 'text/markdown'
-        });
-      }
-      e.target.value = '';
-      await loadBrainDocs();
-      statusText.textContent = 'Мозги обновлены!';
-    });
-
     chatForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const text = userInput.value.trim();
@@ -406,6 +419,7 @@
       document.getElementById('cfgModel').value = cfg.model;
       document.getElementById('cfgSupaUrl').value = cfg.supaUrl;
       document.getElementById('cfgSupaKey').value = cfg.supaKey;
+      document.getElementById('cfgDriveUrl').value = cfg.driveUrl;
       settingsModal.classList.remove('hidden');
       settingsModal.classList.add('flex');
     });
@@ -418,6 +432,7 @@
       localStorage.setItem('mako_gemini_model', document.getElementById('cfgModel').value.trim() || 'gemini-3.5-flash-lite');
       localStorage.setItem('mako_supa_url', document.getElementById('cfgSupaUrl').value.trim());
       localStorage.setItem('mako_supa_key', document.getElementById('cfgSupaKey').value.trim());
+      localStorage.setItem('mako_drive_url', document.getElementById('cfgDriveUrl').value.trim() || DEFAULT_DRIVE_SCRIPT_URL);
       settingsModal.classList.add('hidden');
       settingsModal.classList.remove('flex');
       initSupabase();
