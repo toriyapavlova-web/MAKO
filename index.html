@@ -4,12 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MAKO</title>
-<link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#062619">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="apple-touch-icon" href="/1798288804296.png">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#062619" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="MAKO" />
+  <link rel="apple-touch-icon" href="./1798288804296.png" />
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+    }
+  </script>
 <style>
 *{box-sizing:border-box;margin:0;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
 body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;color:#eafff1;font-size:14px;background:radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 78% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 85% 62%,#ffd9f0,transparent),radial-gradient(circle at 50% 24%,#0f4a32,#082e1f 45%,#03140d)}
