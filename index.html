@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>MAKO — Jarvis Edition</title>
+  <title>MAKO — Sailor Jupiter Edition</title>
   <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#0b0f3a" />
+  <meta name="theme-color" content="#062619" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="MAKO" />
@@ -24,107 +24,178 @@
     }
   </script>
   <style>
+    :root {
+      --j-bg-dark: #03140d;
+      --j-bg-mid: #082e1f;
+      --j-surface: #0b3a27;
+      --j-emerald: #10b981;
+      --j-glow: #34d399;
+      --j-gold: #f5d076;
+      --j-pink: #f472b6;
+      --j-white: #f0fdf4;
+    }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: radial-gradient(circle at 50% 18%, #1b1464, #080b2e 65%) !important;
-      color: #eafaff !important;
+      background: radial-gradient(circle at 50% 18%, #0f4a32, var(--j-bg-dark) 70%) !important;
+      color: var(--j-white) !important;
     }
     .chat-scroll::-webkit-scrollbar { width: 4px; }
-    .chat-scroll::-webkit-scrollbar-thumb { background: #3d5afe; border-radius: 4px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: var(--j-emerald); border-radius: 4px; }
+
     .jupiter-header, footer {
-      background: #0b0f3acc !important;
-      border-color: #00f0ff !important;
+      background: rgba(6, 38, 25, 0.88) !important;
+      backdrop-filter: blur(10px);
+      border-color: rgba(245, 208, 118, 0.55) !important;
     }
     .jupiter-header {
-      border-bottom: 2px solid #00f0ff;
+      border-bottom: 1.5px solid rgba(52, 211, 153, 0.6);
       padding-top: max(10px, env(safe-area-inset-top)) !important;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
     }
-    /* Поднято на 56px, чтобы бейдж Powered by Netlify не перекрывал кнопку Отправить */
+    /* Поднято на 56px, чтобы плашка Powered by Netlify не перекрывала кнопку Отправить */
     footer {
+      border-top: 1.5px solid rgba(52, 211, 153, 0.45);
       padding-bottom: max(56px, calc(env(safe-area-inset-bottom) + 46px)) !important;
     }
-    footer textarea, #brainModal select, #settingsModal input {
-      background: #12185a !important;
+    footer textarea, #brainModal select, #settingsModal input, #domainSelect {
+      background: rgba(4, 24, 16, 0.9) !important;
       color: #fff !important;
-      border-color: #3d5afe !important;
+      border-color: rgba(52, 211, 153, 0.45) !important;
     }
+    footer textarea:focus, #settingsModal input:focus {
+      border-color: var(--j-gold) !important;
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.35);
+    }
+
+    /* Пузыри сообщений */
     .jupiter-user-bubble {
-      background: linear-gradient(135deg, #ff2bd6, #7b2cff) !important;
-      color: #FFFFFF;
+      background: linear-gradient(135deg, #ec4899 0%, #be185d 100%) !important;
+      color: #fff !important;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 4px 16px rgba(244, 114, 182, 0.3);
     }
     .jupiter-bot-bubble {
-      background: #121a5c !important;
-      color: #eafaff !important;
-      border: 1px solid #00f0ff !important;
-      border-left: 3px solid #00f0ff !important;
-      box-shadow: 0 0 14px #00f0ff40;
+      background: linear-gradient(160deg, rgba(11, 58, 39, 0.95), rgba(6, 36, 24, 0.95)) !important;
+      color: #ecfdf5 !important;
+      border: 1px solid rgba(52, 211, 153, 0.55) !important;
+      border-left: 3px solid var(--j-gold) !important;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.25);
     }
+
+    /* Главные кнопки */
     .jupiter-send-btn {
-      background: linear-gradient(135deg, #00e5ff, #3dffa0) !important;
-      color: #06122b !important;
-      border: 0 !important;
+      background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%) !important;
+      color: #022c22 !important;
+      border: 1px solid rgba(245, 208, 118, 0.7) !important;
       font-weight: 700;
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.35);
     }
     .jupiter-badge {
-      background: linear-gradient(135deg, #ff2bd6 0%, #7b2cff 100%);
-      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 12px rgba(0, 240, 255, 0.6);
+      background: linear-gradient(135deg, #f472b6 0%, #10b981 100%);
+      box-shadow: 0 0 0 2px rgba(245, 208, 118, 0.9), 0 0 16px rgba(52, 211, 153, 0.65);
     }
+
+    /* Модалки */
     #brainModal > div, #settingsModal > div {
-      background: #0e1348 !important;
-      border-color: #ff2bd6 !important;
+      background: #06281b !important;
+      border: 1px solid rgba(52, 211, 153, 0.4) !important;
+      border-top: 4px solid var(--j-gold) !important;
+      box-shadow: 0 0 36px rgba(16, 185, 129, 0.3);
     }
-    [class*="text-[#"] { color: #bfefff !important; }
-    [class*="bg-[#"] { background: #161d63 !important; border-color: #3d5afe !important; }
-    #orbBox { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0 4px; flex-shrink: 0; }
-    #orb { --t: 12s; position: relative; width: 124px; height: 124px; border-radius: 50%; border: 0; background: none; cursor: pointer; }
-    #orb:focus-visible { outline: 2px solid #fff; outline-offset: 6px; }
+
+    /* Магическое ядро Сейлор Юпитер */
+    #orbBox {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 12px 0 6px; flex-shrink: 0;
+    }
+    #orb {
+      --t: 14s;
+      position: relative; width: 132px; height: 132px;
+      border-radius: 50%; border: 0; background: none; cursor: pointer;
+    }
+    #orb:focus-visible { outline: 2px solid var(--j-gold); outline-offset: 6px; }
     #orb i {
-      position: absolute; inset: 0; border-radius: 50%; animation: spin var(--t) linear infinite;
-      background: conic-gradient(#00f0ff, transparent 30%, #ff2bd6 55%, transparent 75%, #3dffa0, transparent 95%);
-      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
-      mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+      position: absolute; inset: 0; border-radius: 50%;
+      animation: spin var(--t) linear infinite;
+      background: conic-gradient(
+        var(--j-glow), transparent 22%,
+        var(--j-gold) 38%, transparent 50%,
+        var(--j-pink) 68%, transparent 78%,
+        var(--j-emerald) 92%, transparent 100%
+      );
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+      filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.6));
     }
-    #orb i:nth-child(2) { inset: 13px; animation-direction: reverse; animation-duration: calc(var(--t) * .7); }
-    #orb i:nth-child(3) { inset: 26px; animation-duration: calc(var(--t) * .5); }
+    #orb i:nth-child(2) {
+      inset: 14px;
+      animation-direction: reverse;
+      animation-duration: calc(var(--t) * .68);
+      background: conic-gradient(
+        var(--j-gold), transparent 28%,
+        var(--j-glow) 55%, transparent 72%,
+        #fff 88%, transparent 100%
+      );
+    }
+    #orb i:nth-child(3) {
+      inset: 28px;
+      animation-duration: calc(var(--t) * .48);
+      background: conic-gradient(
+        var(--j-pink), transparent 25%,
+        var(--j-emerald) 55%, transparent 78%,
+        var(--j-gold) 95%
+      );
+    }
     #orb b {
-      position: absolute; inset: 40px; border-radius: 50%;
-      background: radial-gradient(circle, #fff, #00f0ff 40%, #7b2cff);
-      box-shadow: 0 0 30px #00f0ff;
+      position: absolute; inset: 42px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #6ee7b7 38%, #047857 78%, #022c22);
+      box-shadow: 0 0 28px rgba(52, 211, 153, 0.85), inset 0 0 10px rgba(245, 208, 118, 0.8);
     }
-    #orb[data-s=listen] { --t: 3s; }
+    #orb[data-s=listen] { --t: 3.2s; }
     #orb[data-s=think] { --t: .9s; }
-    #orb[data-s=speak] { --t: 1.6s; }
-    #orb[data-s=listen] b { background: radial-gradient(circle, #fff, #3dffa0 45%, #007a5a); box-shadow: 0 0 40px #3dffa0; animation: pulse 1.4s infinite; }
-    #orb[data-s=think] b { box-shadow: 0 0 45px #7b2cff; animation: pulse .7s infinite; }
-    #orb[data-s=speak] b { background: radial-gradient(circle, #fff, #ff2bd6 45%, #7b2cff); box-shadow: 0 0 55px #ff2bd6; animation: pulse .35s infinite alternate; }
-    #orbLabel { font-size: 11px; color: #8fe9ff; }
+    #orb[data-s=speak] { --t: 1.5s; }
+    #orb[data-s=listen] b {
+      background: radial-gradient(circle, #fff, #34d399 42%, #065f46);
+      box-shadow: 0 0 42px #34d399, 0 0 18px var(--j-gold);
+      animation: pulse 1.2s infinite;
+    }
+    #orb[data-s=think] b {
+      box-shadow: 0 0 45px var(--j-gold), 0 0 22px var(--j-emerald);
+      animation: pulse .65s infinite;
+    }
+    #orb[data-s=speak] b {
+      background: radial-gradient(circle, #fff, #f472b6 42%, #059669);
+      box-shadow: 0 0 50px var(--j-pink), 0 0 25px var(--j-glow);
+      animation: pulse .35s infinite alternate;
+    }
+    #orbLabel { font-size: 11px; color: #a7f3d0; letter-spacing: 0.02em; }
     @keyframes spin { to { transform: rotate(360deg); } }
-    @keyframes pulse { 50% { transform: scale(1.18); } }
+    @keyframes pulse { 50% { transform: scale(1.16); } }
   </style>
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden">
 
   <!-- Header -->
-  <header class="jupiter-header px-2.5 pb-2.5 flex flex-col gap-2 shrink-0 text-white shadow-sm">
+  <header class="jupiter-header px-2.5 pb-2.5 flex flex-col gap-2 shrink-0 text-white">
     <div class="flex items-center justify-between gap-2 w-full">
       <div class="flex items-center gap-2 min-w-0">
         <div class="w-8 h-8 rounded-full jupiter-badge flex items-center justify-center text-xs font-bold shrink-0">⚡</div>
         <div class="min-w-0">
-          <h1 class="text-xs font-bold tracking-widest uppercase flex items-center gap-1.5">
-            MAKO <span class="w-1.5 h-1.5 rounded-full bg-[#00f0ff] inline-block"></span>
+          <h1 class="text-xs font-bold tracking-widest uppercase flex items-center gap-1.5 text-[#f5d076]">
+            MAKO <span class="w-1.5 h-1.5 rounded-full bg-[#34d399] inline-block"></span>
           </h1>
-          <p id="statusText" class="text-[10px] text-[#8fe9ff] truncate">Загрузка...</p>
+          <p id="statusText" class="text-[10px] text-[#a7f3d0] truncate">Загрузка...</p>
         </div>
       </div>
 
       <div class="flex items-center gap-1 shrink-0">
-        <button id="brainBtn" title="База знаний" class="px-2 py-1.5 text-white/95 hover:bg-white/20 rounded-md text-xs border border-white/30 transition flex items-center gap-1">
+        <button id="brainBtn" title="База знаний" class="px-2 py-1.5 text-[#ecfdf5] hover:bg-emerald-500/20 rounded-md text-xs border border-[#f5d076]/40 transition flex items-center gap-1">
           🧠 <span id="brainCount">0</span>
         </button>
-        <button id="newChatBtn" title="Новый чат" class="px-2 py-1.5 text-white/90 hover:bg-white/15 rounded-md text-xs border border-white/30 transition">
+        <button id="newChatBtn" title="Новый чат" class="px-2 py-1.5 text-[#ecfdf5] hover:bg-emerald-500/20 rounded-md text-xs border border-[#34d399]/40 transition">
           Новый
         </button>
-        <button id="settingsBtn" title="Настройки" class="p-1.5 text-white/90 hover:bg-white/15 rounded-md border border-white/30 transition">
+        <button id="settingsBtn" title="Настройки" class="p-1.5 text-[#ecfdf5] hover:bg-emerald-500/20 rounded-md border border-[#34d399]/40 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
@@ -134,7 +205,7 @@
     </div>
 
     <div class="w-full">
-      <select id="domainSelect" class="w-full text-xs border border-white/30 bg-white/10 text-white rounded-md px-2 py-1.5 focus:outline-none">
+      <select id="domainSelect" class="w-full text-xs border rounded-md px-2 py-1.5 focus:outline-none">
         <option value="general" class="text-zinc-900">Проект: Общий</option>
         <option value="toriya_nova" class="text-zinc-900">Проект: TORIYA NOVA</option>
         <option value="mini_apps" class="text-zinc-900">Проект: VK Mini Apps</option>
@@ -147,8 +218,8 @@
   <!-- Chat Area -->
   <main id="chatContainer" class="flex-1 overflow-y-auto chat-scroll p-3 space-y-3 max-w-3xl w-full mx-auto">
     <div class="text-center py-6 px-4">
-      <p class="text-sm font-medium text-[#8fe9ff]">Мако на связи</p>
-      <p class="text-xs text-[#bfefff]/80 mt-1">
+      <p class="text-sm font-medium text-[#f5d076]">Мако на связи</p>
+      <p class="text-xs text-[#a7f3d0]/85 mt-1">
         Нажми на ядро выше и говори, либо напиши текстом.<br/>
         Мозги (.md, .txt, .pdf, Google Docs) подтягиваются через <b>🧠</b> сверху.
       </p>
@@ -156,29 +227,29 @@
   </main>
 
   <!-- Input Area -->
-  <footer class="border-t p-2.5 shrink-0">
+  <footer class="p-2.5 shrink-0">
     <form id="chatForm" class="max-w-3xl mx-auto flex items-end gap-2">
       <textarea
         id="userInput"
         rows="1"
         placeholder="Напиши Мако..."
-        class="flex-1 resize-none border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#00f0ff] transition max-h-36"
+        class="flex-1 resize-none border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none transition max-h-36"
       ></textarea>
-      <button type="submit" id="sendBtn" class="jupiter-send-btn px-4 py-2.5 rounded-xl text-sm transition shrink-0 shadow-sm">
+      <button type="submit" id="sendBtn" class="jupiter-send-btn px-4 py-2.5 rounded-xl text-sm transition shrink-0">
         Отправить
       </button>
     </form>
   </footer>
 
   <!-- Brain (Knowledge Base) Modal -->
-  <div id="brainModal" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50">
-    <div class="rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col p-5 shadow-xl border-t-4">
-      <div class="flex justify-between items-center border-b border-white/10 pb-2.5 shrink-0">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-[#00f0ff]">🧠 Мозги MAKO (База знаний)</h2>
-        <button id="closeBrain" class="text-white/60 hover:text-[#ff2bd6] text-xl leading-none">&times;</button>
+  <div id="brainModal" class="fixed inset-0 bg-black/65 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50">
+    <div class="rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col p-5">
+      <div class="flex justify-between items-center border-b border-emerald-500/25 pb-2.5 shrink-0">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-[#f5d076]">🧠 Мозги MAKO (База знаний)</h2>
+        <button id="closeBrain" class="text-emerald-200/70 hover:text-[#f472b6] text-xl leading-none">&times;</button>
       </div>
 
-      <div class="py-3 space-y-2.5 border-b border-white/10 shrink-0 text-xs">
+      <div class="py-3 space-y-2.5 border-b border-emerald-500/25 shrink-0 text-xs">
         <button id="syncDriveBtn" class="w-full jupiter-send-btn py-2.5 rounded-xl font-medium transition">
           🔄 Синхронизировать с Google Диска (MAKO_BRAIN)
         </button>
@@ -191,57 +262,57 @@
             <option value="aion">AION</option>
             <option value="school">Little Clan</option>
           </select>
-          <label class="flex items-center gap-1.5 text-[#bfefff] shrink-0">
-            <input id="uploadAlwaysOn" type="checkbox" checked class="accent-[#00e5ff]" />
+          <label class="flex items-center gap-1.5 text-[#a7f3d0] shrink-0">
+            <input id="uploadAlwaysOn" type="checkbox" checked class="accent-[#10b981]" />
             Всегда активен
           </label>
         </div>
 
         <div class="flex gap-2">
-          <label class="flex-1 text-center bg-[#161d63] hover:bg-[#1f2985] text-[#bfefff] border border-[#3d5afe] py-2 rounded-xl cursor-pointer">
+          <label class="flex-1 text-center bg-[#0b3a27] hover:bg-[#115238] text-[#ecfdf5] border border-[#34d399]/50 py-2 rounded-xl cursor-pointer">
             + Загрузить .md / .txt / .pdf
             <input id="fileInput" type="file" accept=".md,.txt,.markdown,.pdf" multiple class="hidden" />
           </label>
-          <button id="dedupeBtn" type="button" class="px-3 bg-[#161d63] hover:bg-[#ff2bd6]/30 text-[#bfefff] border border-[#3d5afe] py-2 rounded-xl shrink-0" title="Удалить повторяющиеся файлы">
+          <button id="dedupeBtn" type="button" class="px-3 bg-[#0b3a27] hover:bg-[#f472b6]/25 text-[#ecfdf5] border border-[#f5d076]/45 py-2 rounded-xl shrink-0" title="Удалить повторяющиеся файлы">
             🧹 Дубли
           </button>
         </div>
 
-        <p id="syncStatus" class="text-[11px] text-[#8fe9ff] text-center whitespace-pre-wrap"></p>
+        <p id="syncStatus" class="text-[11px] text-[#a7f3d0] text-center whitespace-pre-wrap"></p>
       </div>
 
       <div id="brainList" class="flex-1 overflow-y-auto chat-scroll py-3 space-y-2 text-xs">
-        <p class="text-center text-white/50 py-4">Пока пусто. Загрузи файлы или нажми синхронизацию!</p>
+        <p class="text-center text-emerald-200/50 py-4">Пока пусто. Загрузи файлы или нажми синхронизацию!</p>
       </div>
     </div>
   </div>
 
   <!-- Settings Modal -->
-  <div id="settingsModal" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50">
-    <div class="rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl border-t-4">
-      <div class="flex justify-between items-center border-b border-white/10 pb-2.5">
-        <h2 class="text-sm font-bold uppercase tracking-wider text-[#00f0ff]">Настройки MAKO</h2>
-        <button id="closeSettings" class="text-white/60 hover:text-[#ff2bd6] text-xl leading-none">&times;</button>
+  <div id="settingsModal" class="fixed inset-0 bg-black/65 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50">
+    <div class="rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex justify-between items-center border-b border-emerald-500/25 pb-2.5">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-[#f5d076]">Настройки MAKO</h2>
+        <button id="closeSettings" class="text-emerald-200/70 hover:text-[#f472b6] text-xl leading-none">&times;</button>
       </div>
       <div class="space-y-3 text-xs">
         <div>
-          <label class="block text-[#bfefff] font-medium mb-1">Gemini API Key</label>
+          <label class="block text-[#a7f3d0] font-medium mb-1">Gemini API Key</label>
           <input id="cfgGeminiKey" type="password" placeholder="AIza..." class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-[#bfefff] font-medium mb-1">Модель Gemini</label>
+          <label class="block text-[#a7f3d0] font-medium mb-1">Модель Gemini</label>
           <input id="cfgModel" type="text" value="gemini-3.5-flash-lite" class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-[#bfefff] font-medium mb-1">Supabase URL</label>
+          <label class="block text-[#a7f3d0] font-medium mb-1">Supabase URL</label>
           <input id="cfgSupaUrl" type="text" placeholder="https://xxxx.supabase.co" class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-[#bfefff] font-medium mb-1">Supabase Anon / Publishable Key</label>
+          <label class="block text-[#a7f3d0] font-medium mb-1">Supabase Anon / Publishable Key</label>
           <input id="cfgSupaKey" type="password" placeholder="eyJ..." class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-[#bfefff] font-medium mb-1">Google Drive API Key (из Google Cloud Console)</label>
+          <label class="block text-[#a7f3d0] font-medium mb-1">Google Drive API Key (необязательно)</label>
           <input id="cfgDriveKey" type="password" placeholder="AIza... (отдельный ключ с включённым Drive API)" class="w-full border rounded-lg px-2.5 py-2 focus:outline-none" />
         </div>
       </div>
@@ -264,7 +335,7 @@
 - Little Clan: преподавание и учебные материалы.
 
 Правила:
-- Опирайся на подключённые ниже файлы из Базы Знаний Мако (включая toriya-profile.md, tone-of-voice.md, карту смыслов и навыки).
+- Опирайся на подключённые ниже файлы из Базы Знаний Мако (включая toriya-profile.md, tone-of-voice.md, карту смыслов, хуки и навыки).
 - Когда просят пост или прогрев, сначала одной строкой укажи выбранную ступень Бена Ханта / формулу / площадку (VK, Telegram, MAX, IG), затем дай чистый готовый текст.`;
 
     let history = [];
@@ -327,16 +398,16 @@
 
     function renderBrainList() {
       if (!brainDocs.length) {
-        brainList.innerHTML = '<p class="text-center text-white/50 py-4">Пока пусто. Загрузи файлы или нажми синхронизацию!</p>';
+        brainList.innerHTML = '<p class="text-center text-emerald-200/50 py-4">Пока пусто. Загрузи файлы или нажми синхронизацию!</p>';
         return;
       }
       brainList.innerHTML = brainDocs.map(doc => `
-        <div class="flex items-center justify-between bg-[#161d63] border border-[#3d5afe] rounded-xl px-3 py-2 gap-2">
+        <div class="flex items-center justify-between bg-[#0b3a27] border border-[#34d399]/35 rounded-xl px-3 py-2 gap-2">
           <div class="min-w-0">
-            <p class="font-medium text-white truncate">${doc.title}</p>
-            <p class="text-[10px] text-[#8fe9ff]">${doc.domain === 'all' ? 'Все проекты' : doc.domain} · ${(doc.content || '').length} симв.</p>
+            <p class="font-medium text-[#ecfdf5] truncate">${doc.title}</p>
+            <p class="text-[10px] text-[#f5d076]">${doc.domain === 'all' ? 'Все проекты' : doc.domain} · ${(doc.content || '').length} симв.</p>
           </div>
-          <button onclick="deleteBrainDoc('${doc.id}')" class="text-white/60 hover:text-[#ff2bd6] px-2 py-1 text-sm shrink-0">&times;</button>
+          <button onclick="deleteBrainDoc('${doc.id}')" class="text-emerald-200/60 hover:text-[#f472b6] px-2 py-1 text-sm shrink-0">&times;</button>
         </div>
       `).join('');
     }
@@ -347,7 +418,6 @@
       await loadBrainDocs();
     };
 
-    // Удаление дубликатов по названию (оставляет самую свежую версию)
     dedupeBtn.addEventListener('click', async () => {
       if (!supabaseClient) return;
       syncStatus.textContent = 'Ищу дубликаты...';
@@ -371,7 +441,6 @@
       statusText.textContent = `Мозги: ${brainDocs.length} файлов`;
     });
 
-    // Синхронизация с Google Диска через Drive API v3
     syncDriveBtn.addEventListener('click', async () => {
       const cfg = getConfig();
       if (!supabaseClient) {
@@ -463,7 +532,7 @@
         statusText.textContent = `Мозги: ${brainDocs.length} файлов`;
       } catch (err) {
         if (err.message && err.message.includes('API keys are not supported')) {
-          syncStatus.textContent = 'Этот ключ не пускает Google Drive API.\nВ Google Cloud Console создай отдельный API Key с включённым Google Drive API и вставь его в ⚙ → Google Drive API Key.\nПока можно загружать файлы кнопкой «+ Загрузить» ниже.';
+          syncStatus.textContent = 'Этот ключ не пускает Google Drive API.\nФайлы можно загружать кнопкой «+ Загрузить» ниже.';
         } else {
           syncStatus.textContent = 'Ошибка Drive API: ' + err.message;
         }
@@ -472,7 +541,6 @@
       }
     });
 
-    // Загрузка с устройства (с перезаписью по имени файла, чтобы не было дублей)
     document.getElementById('fileInput').addEventListener('change', async (e) => {
       if (!supabaseClient) {
         syncStatus.textContent = 'Сначала подключи Supabase в настройках (⚙).';
@@ -558,8 +626,8 @@
       wrap.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
       const bubble = document.createElement('div');
       bubble.className = role === 'user'
-        ? 'jupiter-user-bubble rounded-2xl rounded-br-sm px-4 py-2.5 text-sm max-w-[85%] whitespace-pre-wrap shadow-sm'
-        : 'jupiter-bot-bubble rounded-2xl rounded-bl-sm px-4 py-2.5 text-sm max-w-[85%] whitespace-pre-wrap shadow-sm';
+        ? 'jupiter-user-bubble rounded-2xl rounded-br-sm px-4 py-2.5 text-sm max-w-[85%] whitespace-pre-wrap'
+        : 'jupiter-bot-bubble rounded-2xl rounded-bl-sm px-4 py-2.5 text-sm max-w-[85%] whitespace-pre-wrap';
       bubble.textContent = text;
       wrap.appendChild(bubble);
       chatContainer.appendChild(wrap);
@@ -637,7 +705,7 @@
     document.getElementById('newChatBtn').addEventListener('click', () => {
       history = [];
       currentConversationId = null;
-      chatContainer.innerHTML = '<div class="text-center py-10 text-[#8fe9ff] text-xs">Новый диалог открыт. Чем займёмся?</div>';
+      chatContainer.innerHTML = '<div class="text-center py-10 text-[#a7f3d0] text-xs">Новый диалог открыт. Чем займёмся?</div>';
     });
 
     document.getElementById('brainBtn').addEventListener('click', () => {
